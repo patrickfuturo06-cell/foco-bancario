@@ -32,4 +32,14 @@ describe("AppShell (navegação enxuta e ocultação no Modo Foco)", () => {
     expect(screen.queryByRole("navigation")).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /scanner|escanear/i })).not.toBeInTheDocument();
   });
+
+  it("exibe a meta configurada via goalLabel no cabeçalho da barra lateral", () => {
+    render(
+      <AppShell focusMode={false} goalLabel="1h30">
+        <div>Rota secundária</div>
+      </AppShell>
+    );
+
+    expect(screen.getByText("Cesgranrio · 1h30/dia")).toBeInTheDocument();
+  });
 });

@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FocusBlockRunner } from "@/components/FocusBlockRunner";
 import { CURATED_MODULES } from "@/content/catalog";
-import type { StudySession } from "@/domain/types";
+import type { QuestionAttempt, StudySession } from "@/domain/types";
 
 const sampleModule = CURATED_MODULES[0];
 
@@ -61,19 +61,19 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
     fireEvent.click(screen.getByRole("button", { name: /ir para questões|próximo/i }));
 
     // Etapa 2: Questão
-    expect(screen.getByText(sampleModule.questions[0].statement)).toBeInTheDocument();
+    expect(await screen.findByText(sampleModule.questions[0].statement)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(sampleModule.questions[0].options[0].slice(0, 12), "i") }));
     fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
 
     expect(onRecordAttempt).toHaveBeenCalledTimes(1);
-    expect(screen.getByText(sampleModule.questions[0].explanation)).toBeInTheDocument();
+    expect(await screen.findByText(sampleModule.questions[0].explanation)).toBeInTheDocument();
     // Botão contextual de IA aparece só após responder e comunica indisponibilidade quando aiAvailable=false
     expect(screen.getByText(/ia não configurada|destravar erro/i)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /ir para revisão|próxima/i }));
 
     // Etapa 3: Flashcard
-    expect(screen.getByText(sampleModule.flashcards[0].front)).toBeInTheDocument();
+    expect(await screen.findByText(sampleModule.flashcards[0].front)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /mostrar resposta/i }));
     expect(screen.getByText(sampleModule.flashcards[0].back)).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /dominei/i }));
@@ -188,4 +188,404 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
     expect(endDate.getDate()).toBe(3);
     expect(endDate.getHours()).toBe(23);
   });
+
+  it("restaura questão já respondida ao montar, mantém feedback/avanço e conta tentativas pré-reload e duplicadas uma vez", async () => {
+    const q1 = sampleModule.questions[0];
+    const q2 = sampleModule.questions[1];
+    const wrongOptionForQ1 = (q1.correctIndex + 1) % 5;
+
+    const resumedSession: StudySession = {
+      ...makeSession(),
+      currentStage: "questions",
+      stageIndex: 0,
+      itemSnapshot: {
+        theoryCardIds: [],
+        questionIds: [q1.id, q2.id],
+        flashcardIds: [sampleModule.flashcards[0].id],
+      },
+    };
+
+    const existingAttempts: QuestionAttempt[] = [
+      // Duas tentativas históricas na mesma sessão para Q1 (deve preservar e contar só 1x)
+      {
+        id: "att-q1-first",
+        sessionId: resumedSession.id,
+        moduleId: sampleModule.id,
+        questionId: q1.id,
+        selectedOption: wrongOptionForQ1,
+        isCorrect: false,
+        answeredAt: "2026-12-04T12:01:00.000Z",
+      },
+      {
+        id: "att-q1-legacy-dup",
+        sessionId: resumedSession.id,
+        moduleId: sampleModule.id,
+        questionId: q1.id,
+        selectedOption: q1.correctIndex,
+        isCorrect: true,
+        answeredAt: "2026-12-04T12:02:00.000Z",
+      },
+      // Tentativa de outra sessão para Q2 não deve afetar a sessão atual
+      {
+        id: "att-other-session-q2",
+        sessionId: "sess-other",
+        moduleId: sampleModule.id,
+        questionId: q2.id,
+        selectedOption: q2.correctIndex,
+        isCorrect: true,
+        answeredAt: "2026-12-04T11:00:00.000Z",
+      },
+    ];
+
+    const onRecordAttempt = vi.fn().mockResolvedValue(undefined);
+
+    render(
+      <FocusBlockRunner
+        session={resumedSession}
+        modules={CURATED_MODULES}
+        attempts={existingAttempts}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={vi.fn().mockResolvedValue(undefined)}
+        onRecordAttempt={onRecordAttempt}
+        onRateReview={vi.fn().mockResolvedValue(undefined)}
+        onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+        onExit={vi.fn()}
+      />
+    );
+
+    // Q1 já está respondida com a tentativa original (errada)
+    expect(screen.queryByRole("button", { name: /confirmar resposta/i })).not.toBeInTheDocument();
+    expect(screen.getByText(new RegExp(`gabarito: letra ${["A", "B", "C", "D", "E"][q1.correctIndex]}`, "i"))).toBeInTheDocument();
+    expect(screen.getByText(q1.explanation)).toBeInTheDocument();
+
+    const q1Buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+    expect(q1Buttons[wrongOptionForQ1]).toBeDisabled();
+    expect(q1Buttons[wrongOptionForQ1]).toHaveAttribute("aria-pressed", "true");
+
+    // Avança para Q2 (que deve estar em aberto apesar da tentativa em outra sessão)
+    fireEvent.click(screen.getByRole("button", { name: /próxima questão/i }));
+    expect(await screen.findByText(q2.statement)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /confirmar resposta/i })).toBeDisabled();
+
+    const q2Buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+    fireEvent.click(q2Buttons[q2.correctIndex]);
+    fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
+    expect(onRecordAttempt).toHaveBeenCalledTimes(1);
+    expect(onRecordAttempt.mock.calls[0][0].questionId).toBe(q2.id);
+
+    fireEvent.click(await screen.findByRole("button", { name: /ir para revisão/i }));
+    expect(await screen.findByText(sampleModule.flashcards[0].front)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /mostrar resposta/i }));
+    fireEvent.click(screen.getByRole("button", { name: /dominei/i }));
+
+    expect(await screen.findByText(/bloco concluído/i)).toBeInTheDocument();
+    // Q1 (errada, 1x) + Q2 (certa, 1x) = 50%
+    expect(screen.getByText("50%")).toBeInTheDocument();
+  });
+
+  it("impede gravação dupla em clique repetido rápido de Confirmar resposta", async () => {
+    let resolveRecord!: () => void;
+    const onRecordAttempt = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRecord = resolve;
+        })
+    );
+    const session: StudySession = {
+      ...makeSession(),
+      currentStage: "questions",
+      stageIndex: 0,
+      itemSnapshot: {
+        theoryCardIds: [],
+        questionIds: [sampleModule.questions[0].id],
+        flashcardIds: [sampleModule.flashcards[0].id],
+      },
+    };
+
+    render(
+      <FocusBlockRunner
+        session={session}
+        modules={CURATED_MODULES}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={vi.fn().mockResolvedValue(undefined)}
+        onRecordAttempt={onRecordAttempt}
+        onRateReview={vi.fn().mockResolvedValue(undefined)}
+        onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+        onExit={vi.fn()}
+      />
+    );
+
+    const buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+    fireEvent.click(buttons[0]);
+    const confirmBtn = screen.getByRole("button", { name: /confirmar resposta/i });
+    fireEvent.click(confirmBtn);
+    fireEvent.click(screen.getByRole("button", { name: /confirmar resposta|salvando resposta/i }));
+
+    expect(onRecordAttempt).toHaveBeenCalledTimes(1);
+    await act(async () => {
+      resolveRecord();
+    });
+  });
+
+  it("P1: bloqueia avanço e finalização enquanto gravação está pendente e mantém status completed em bloco sem flashcards", async () => {
+    let resolveRecord!: () => void;
+    const onRecordAttempt = vi.fn(
+      () =>
+        new Promise<void>((resolve) => {
+          resolveRecord = resolve;
+        })
+    );
+    const savedSessions: StudySession[] = [];
+    let resolveFirstSave!: () => void;
+    let firstSavePending = true;
+    const onSaveSession = vi.fn(async (sess: StudySession) => {
+      savedSessions.push(sess);
+      if (firstSavePending && sess.status !== "completed") {
+        firstSavePending = false;
+        await new Promise<void>((resolve) => {
+          resolveFirstSave = resolve;
+        });
+      }
+    });
+
+    const noFlashcardsOvertimeSession: StudySession = {
+      ...makeSession(),
+      activeSeconds: 15 * 60 + 5,
+      currentStage: "questions",
+      stageIndex: 0,
+      itemSnapshot: {
+        theoryCardIds: [],
+        questionIds: [sampleModule.questions[0].id],
+        flashcardIds: [],
+      },
+    };
+
+    render(
+      <FocusBlockRunner
+        session={noFlashcardsOvertimeSession}
+        modules={CURATED_MODULES}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={onSaveSession}
+        onRecordAttempt={onRecordAttempt}
+        onRateReview={vi.fn().mockResolvedValue(undefined)}
+        onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+        onExit={vi.fn()}
+      />
+    );
+
+    const buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+    fireEvent.click(buttons[0]);
+    fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
+
+    // Enquanto onRecordAttempt está pendente: sem feedback/botão avançar/finalizar da questão,
+    // botão confirmar e banner de finalizar desabilitados, status não vira completed
+    expect(screen.queryByRole("button", { name: /próxima questão|ir para revisão/i })).not.toBeInTheDocument();
+    const overtimeFinishBtn = screen.getByRole("button", { name: /finalizar bloco/i });
+    expect(overtimeFinishBtn).toBeDisabled();
+    fireEvent.click(overtimeFinishBtn);
+    expect(screen.queryByText(/bloco concluído/i)).not.toBeInTheDocument();
+    expect(savedSessions.some((s) => s.status === "completed")).toBe(false);
+
+    // Libera onRecordAttempt; o checkpoint da confirmação fica pendente
+    await act(async () => {
+      resolveRecord();
+    });
+
+    // Enquanto o checkpoint da confirmação ainda está pendente, botão de finalizar segue travado
+    expect(screen.getByRole("button", { name: /salvando resposta/i })).toBeDisabled();
+    expect(screen.getByRole("button", { name: /finalizar bloco/i })).toBeDisabled();
+    expect(savedSessions.some((s) => s.status === "completed")).toBe(false);
+
+    await act(async () => {
+      resolveFirstSave();
+    });
+
+    const finishButtons = await screen.findAllByRole("button", { name: /finalizar bloco/i });
+    const questionFinishBtn = finishButtons[finishButtons.length - 1];
+    expect(questionFinishBtn).toBeEnabled();
+    fireEvent.click(questionFinishBtn);
+    expect(await screen.findByText(/bloco concluído/i)).toBeInTheDocument();
+
+    expect(savedSessions.length).toBeGreaterThan(0);
+    expect(savedSessions[savedSessions.length - 1].status).toBe("completed");
+  });
+
+  it("P1: captura falha transitória de gravação, exibe alerta acessível, preserva alternativa e permite retentar sem unhandledRejection", async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (reason: unknown) => {
+      unhandled.push(reason);
+    };
+    process.on("unhandledRejection", onUnhandled);
+
+    try {
+      const onRecordAttempt = vi
+        .fn()
+        .mockRejectedValueOnce(new Error("QuotaExceededError"))
+        .mockResolvedValueOnce(undefined);
+      const onSaveSession = vi.fn().mockResolvedValue(undefined);
+
+      const session: StudySession = {
+        ...makeSession(),
+        currentStage: "questions",
+        stageIndex: 0,
+        itemSnapshot: {
+          theoryCardIds: [],
+          questionIds: [sampleModule.questions[0].id, sampleModule.questions[1].id],
+          flashcardIds: [sampleModule.flashcards[0].id],
+        },
+      };
+
+      render(
+        <FocusBlockRunner
+          session={session}
+          modules={CURATED_MODULES}
+          subjectName="Conhecimentos Bancários"
+          aiAvailable={false}
+          onSaveSession={onSaveSession}
+          onRecordAttempt={onRecordAttempt}
+          onRateReview={vi.fn().mockResolvedValue(undefined)}
+          onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+          onExit={vi.fn()}
+        />
+      );
+
+      const q1 = sampleModule.questions[0];
+      const buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+      fireEvent.click(buttons[q1.correctIndex]);
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
+        await new Promise((r) => setTimeout(r, 15));
+      });
+
+      expect(unhandled).toHaveLength(0);
+      const alert = screen.getByRole("alert");
+      expect(alert).toHaveTextContent(/não foi possível salvar sua resposta/i);
+      expect(screen.getByText(q1.statement)).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /próxima questão/i })).not.toBeInTheDocument();
+
+      const keptButtons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+      expect(keptButtons[q1.correctIndex]).toHaveAttribute("aria-pressed", "true");
+      expect(keptButtons[q1.correctIndex]).not.toBeDisabled();
+
+      // Retentativa após falha transitória deve funcionar normalmente
+      await act(async () => {
+        fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
+      });
+      expect(onRecordAttempt).toHaveBeenCalledTimes(2);
+      expect(await screen.findByText(/acertou!/i)).toBeInTheDocument();
+      expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /próxima questão/i })).toBeEnabled();
+    } finally {
+      process.off("unhandledRejection", onUnhandled);
+    }
+  });
+
+  it("P1: mantém status completed mesmo se um checkpoint posterior ou re-render com prop in_progress ocorrer em bloco sem flashcards", async () => {
+    const savedSessions: StudySession[] = [];
+    const onSaveSession = vi.fn(async (sess: StudySession) => {
+      savedSessions.push(sess);
+    });
+
+    const baseNoFlashcards: StudySession = {
+      ...makeSession(),
+      activeSeconds: 15 * 60 + 2,
+      currentStage: "questions",
+      stageIndex: 0,
+      itemSnapshot: {
+        theoryCardIds: [],
+        questionIds: [sampleModule.questions[0].id],
+        flashcardIds: [],
+      },
+    };
+
+    const { rerender } = render(
+      <FocusBlockRunner
+        session={baseNoFlashcards}
+        modules={CURATED_MODULES}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={onSaveSession}
+        onRecordAttempt={vi.fn().mockResolvedValue(undefined)}
+        onRateReview={vi.fn().mockResolvedValue(undefined)}
+        onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+        onExit={vi.fn()}
+      />
+    );
+
+    const buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
+    fireEvent.click(buttons[0]);
+    fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
+
+    const finishBtn = await screen.findByRole("button", { name: /finalizar bloco/i });
+    fireEvent.click(finishBtn);
+    expect(await screen.findByText(/bloco concluído/i)).toBeInTheDocument();
+
+    // Simula re-render atrasado com sessão ainda in_progress + visibilitychange disparando checkpoint
+    rerender(
+      <FocusBlockRunner
+        session={{ ...baseNoFlashcards, updatedAt: "2026-12-04T12:00:05.000Z" }}
+        modules={CURATED_MODULES}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={onSaveSession}
+        onRecordAttempt={vi.fn().mockResolvedValue(undefined)}
+        onRateReview={vi.fn().mockResolvedValue(undefined)}
+        onFlushSeconds={vi.fn().mockResolvedValue(undefined)}
+        onExit={vi.fn()}
+      />
+    );
+
+    Object.defineProperty(document, "hidden", { configurable: true, value: true });
+    await act(async () => {
+      document.dispatchEvent(new Event("visibilitychange"));
+    });
+
+    const completedSaves = savedSessions.filter((s) => s.status === "completed");
+    expect(completedSaves.length).toBeGreaterThanOrEqual(1);
+    expect(savedSessions[savedSessions.length - 1].status).toBe("completed");
+  });
+});
+
+it.each([
+  { name: "módulo removido", modules: [], trackId: sampleModule.trackId },
+  { name: "itens de outra trilha", modules: CURATED_MODULES, trackId: "trilha-ficticia" },
+])("abre bloco com $name sem iniciar cronômetro e permite voltar", async ({ modules, trackId }) => {
+  vi.useFakeTimers();
+  try {
+    const onSaveSession = vi.fn().mockResolvedValue(undefined);
+    const onFlushSeconds = vi.fn().mockResolvedValue(undefined);
+    const onExit = vi.fn();
+    const { unmount } = render(
+      <FocusBlockRunner
+        session={{ ...makeSession(), trackId }}
+        modules={modules}
+        subjectName="Matéria fictícia"
+        aiAvailable={false}
+        onSaveSession={onSaveSession}
+        onRecordAttempt={vi.fn()}
+        onRateReview={vi.fn()}
+        onFlushSeconds={onFlushSeconds}
+        onExit={onExit}
+      />
+    );
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(16_000);
+      window.dispatchEvent(new Event("pagehide"));
+    });
+
+    expect(onFlushSeconds).not.toHaveBeenCalled();
+    expect(onSaveSession).not.toHaveBeenCalled();
+    expect(screen.queryByRole("button", { name: /pausar cronômetro/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: /conteúdo indisponível/i })).toBeVisible();
+    fireEvent.click(screen.getByRole("button", { name: /voltar para agora/i }));
+    expect(onExit).toHaveBeenCalledOnce();
+    unmount();
+    expect(onFlushSeconds).not.toHaveBeenCalled();
+  } finally {
+    vi.useRealTimers();
+  }
 });

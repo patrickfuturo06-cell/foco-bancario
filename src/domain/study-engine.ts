@@ -62,8 +62,41 @@ export interface RecommendationInput {
   preferredSubjectId?: string | null;
 }
 
+export interface BlockPlanInput {
+  track: Track;
+  modules: Module[];
+  sessions: StudySession[];
+  attempts: QuestionAttempt[];
+  reviews: ReviewItem[];
+  nowIso: string;
+  duration: BlockDuration;
+  preferredSubjectId?: string | null;
+  moduleId?: string | null;
+  recommendationOverride?: BlockRecommendation | null;
+}
+
+export interface PlannedBlock {
+  recommendation: BlockRecommendation;
+  snapshot: SessionItemSnapshot;
+}
+
 const RESCUE_MIN_MINUTES = 15;
 const DUE_REVIEW_THRESHOLD = 8;
+const NO_STUDY_MATERIAL = "Ainda sem material de estudo.";
+
+export function hasSnapshotItems(snapshot: SessionItemSnapshot): boolean {
+  return Boolean(snapshot.theoryCardIds.length || snapshot.questionIds.length || snapshot.flashcardIds.length);
+}
+
+export function formatGoalDuration(goalMinutes: number): string {
+  const safeMinutes = Math.max(15, Math.round(goalMinutes));
+  if (safeMinutes >= 60) {
+    const hours = Math.floor(safeMinutes / 60);
+    const rem = safeMinutes % 60;
+    return rem === 0 ? `${hours}h` : `${hours}h${String(rem).padStart(2, "0")}`;
+  }
+  return `${safeMinutes} min`;
+}
 
 export function getLocalDateKey(date: Date = new Date()): string {
   const year = date.getFullYear();
@@ -128,6 +161,34 @@ export function sliceElapsedSecondsByLocalDay(
   });
 
   return result.filter((s) => s.activeSeconds > 0);
+}
+
+export function getUniqueSessionAttempts(
+  attempts: QuestionAttempt[],
+  sessionId: string,
+  allowedQuestionIds?: readonly string[]
+): QuestionAttempt[] {
+  const allowedSet = allowedQuestionIds ? new Set(allowedQuestionIds) : null;
+  const byQuestion = new Map<string, QuestionAttempt>();
+
+  for (const attempt of attempts) {
+    if (attempt.sessionId !== sessionId) continue;
+    if (allowedSet && !allowedSet.has(attempt.questionId)) continue;
+
+    const existing = byQuestion.get(attempt.questionId);
+    if (!existing) {
+      byQuestion.set(attempt.questionId, attempt);
+      continue;
+    }
+
+    const existingMs = Date.parse(existing.answeredAt);
+    const candidateMs = Date.parse(attempt.answeredAt);
+    if (!Number.isNaN(candidateMs) && (Number.isNaN(existingMs) || candidateMs < existingMs)) {
+      byQuestion.set(attempt.questionId, attempt);
+    }
+  }
+
+  return [...byQuestion.values()];
 }
 
 export function calculateDailyStats(
@@ -245,6 +306,31 @@ export function calculateSubjectMastery(
   };
 }
 
+export function getBlockContent(
+  trackId: string,
+  subjectId: string,
+  modules: Module[],
+  reviews: ReviewItem[]
+) {
+  const subjectModules = modules.filter((m) => m.trackId === trackId && m.subjectId === subjectId);
+  const moduleIds = new Set(subjectModules.map((m) => m.id));
+  const flashcardIds = new Set(subjectModules.flatMap((m) => m.flashcards.map((card) => card.id)));
+  const subjectReviews = reviews.filter(
+    (item) =>
+      !item.deletedAt &&
+      item.subjectId === subjectId &&
+      (item.moduleId === null || moduleIds.has(item.moduleId))
+  );
+  const reviewCards = subjectReviews.filter(
+    (item) =>
+      (item.itemType === "flashcard" || item.itemType === "solved_question") &&
+      ((item.moduleId !== null && flashcardIds.has(item.itemId)) ||
+        Boolean(item.frontOverride && item.backOverride))
+  );
+
+  return { subjectModules, subjectReviews, reviewCards };
+}
+
 export function pickNextRecommendation(input: RecommendationInput): BlockRecommendation {
   const { track, modules, sessions, attempts, reviews, nowIso, preferredSubjectId } = input;
   const trackModules = modules.filter((m) => m.trackId === track.id);
@@ -257,34 +343,23 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
     completedSessions.filter((s) => s.moduleId).map((s) => s.moduleId as string)
   );
 
-  const dueItems = getDueReviewItems(reviews, nowIso);
-  const dueBySubject = new Map<string, number>();
-  for (const item of dueItems) {
-    dueBySubject.set(item.subjectId, (dueBySubject.get(item.subjectId) ?? 0) + 1);
-  }
-
-  const subjects = track.subjects;
-  const candidates =
-    preferredSubjectId && subjects.some((s) => s.id === preferredSubjectId)
-      ? subjects.filter((s) => s.id === preferredSubjectId)
-      : subjects.length > 1 && lastSubjectId
-        ? subjects.filter((s) => s.id !== lastSubjectId)
-        : subjects;
-
-  const scored = candidates.map((subject) => {
-    const subModules = trackModules
-      .filter((m) => m.subjectId === subject.id)
+  const scored = track.subjects.map((subject) => {
+    const { subjectModules, subjectReviews, reviewCards } = getBlockContent(
+      track.id, subject.id, trackModules, reviews
+    );
+    const modulesWithContent = subjectModules
+      .filter((m) => m.theoryCards.length || m.questions.length || m.flashcards.length)
       .sort((a, b) => a.order - b.order);
-    const nextUnfinished = subModules.find((m) => !completedModuleIds.has(m.id)) ?? null;
+    const nextUnfinished = modulesWithContent.find((m) => !completedModuleIds.has(m.id)) ?? null;
     const mastery = calculateSubjectMastery(
       subject.id,
       trackModules,
       attempts,
-      reviews,
+      subjectReviews,
       completedModuleIds,
       nowIso
     );
-    const dueCount = dueBySubject.get(subject.id) ?? 0;
+    const dueCount = mastery.dueReviews;
 
     // Prioritize higher weight, unfinished content, lower mastery, and due reviews
     const weightScore = subject.weight * 30;
@@ -293,24 +368,51 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
     const dueScore = Math.min(dueCount, 10) * 4;
     const score = weightScore + unfinishedBonus + masteryGapScore + dueScore;
 
-    return { subject, nextUnfinished, mastery, dueCount, score };
+    return {
+      subject,
+      nextUnfinished,
+      mastery,
+      dueCount,
+      score,
+      hasMaterial: modulesWithContent.length > 0 || reviewCards.length > 0,
+    };
   });
 
-  scored.sort((a, b) => b.score - a.score);
-  const chosen = scored[0] ?? {
-    subject: subjects[0],
-    nextUnfinished: trackModules[0] ?? null,
-    mastery: { accuracyPercent: null, dueReviews: 0, completedModules: 0, totalModules: 0 },
-    dueCount: 0,
-    score: 0,
-  };
+  const preferred = scored.find(({ subject }) => subject.id === preferredSubjectId);
+  const withMaterial = scored.filter((candidate) => candidate.hasMaterial);
+  const eligible = withMaterial.length > 0 ? withMaterial : scored;
+  const candidates =
+    eligible.length > 1 ? eligible.filter(({ subject }) => subject.id !== lastSubjectId) : eligible;
+  const chosen = preferred ?? candidates.sort((a, b) => b.score - a.score)[0];
+  const allModulesCompleted =
+    trackModules.length > 0 && trackModules.every((m) => completedModuleIds.has(m.id));
 
-  const allModulesCompleted = trackModules.every((m) => completedModuleIds.has(m.id));
+  if (!chosen?.hasMaterial) {
+    return {
+      sessionType: "review_mix",
+      trackId: track.id,
+      subjectId: chosen?.subject.id ?? "",
+      subjectName: chosen?.subject.name ?? "",
+      moduleId: null,
+      title: "Sem material de estudo",
+      reason: NO_STUDY_MATERIAL,
+      allModulesCompleted,
+    };
+  }
+
   const nextModule = chosen.nextUnfinished;
   const useReviewMix =
     !nextModule || (chosen.dueCount >= DUE_REVIEW_THRESHOLD && !preferredSubjectId);
 
   if (useReviewMix) {
+    let reason = `${chosen.dueCount} revisões vencidas acumuladas nesta matéria.`;
+    if (chosen.mastery.totalModules === 0) {
+      reason = "Revise os cartões salvos para esta matéria.";
+    } else if (chosen.mastery.completedModules === chosen.mastery.totalModules) {
+      reason = "Todos os módulos desta matéria já foram concluídos — bloco dinâmico de questões erradas e revisão espaçada.";
+    } else if (!nextModule) {
+      reason = "Reforce esta matéria com o material disponível.";
+    }
     return {
       sessionType: "review_mix",
       trackId: track.id,
@@ -318,9 +420,7 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
       subjectName: chosen.subject.name,
       moduleId: null,
       title: `Reforço Ativo · ${chosen.subject.name}`,
-      reason: !nextModule
-        ? "Todos os módulos desta matéria já foram concluídos — bloco dinâmico de questões erradas e revisão espaçada."
-        : `${chosen.dueCount} revisões vencidas acumuladas nesta matéria.`,
+      reason,
       allModulesCompleted,
     };
   }
@@ -347,10 +447,7 @@ export function buildSessionSnapshot(
   attempts: QuestionAttempt[],
   targetMinutes: BlockDuration
 ): SessionItemSnapshot {
-  const subjectModules = modules.filter(
-    (m) => m.trackId === rec.trackId && m.subjectId === rec.subjectId
-  );
-  const fallbackModules = subjectModules.length > 0 ? subjectModules : modules;
+  const { subjectModules, reviewCards } = getBlockContent(rec.trackId, rec.subjectId, modules, reviews);
 
   const wrongQuestionIds = new Set<string>();
   const attemptCount = new Map<string, number>();
@@ -360,9 +457,7 @@ export function buildSessionSnapshot(
     else wrongQuestionIds.delete(att.questionId);
   }
 
-  const activeReviews = reviews.filter((r) => !r.deletedAt && r.subjectId === rec.subjectId);
-  const dueFlashcardIds = activeReviews
-    .filter((r) => r.itemType === "flashcard" || r.itemType === "solved_question")
+  const dueFlashcardIds = reviewCards
     .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))
     .map((r) => r.itemId);
 
@@ -370,7 +465,7 @@ export function buildSessionSnapshot(
     const targetQuestions = targetMinutes === 15 ? 4 : targetMinutes === 20 ? 5 : 7;
     const targetCards = targetMinutes === 15 ? 3 : targetMinutes === 20 ? 4 : 6;
 
-    const allQuestions = fallbackModules.flatMap((m) => m.questions);
+    const allQuestions = subjectModules.flatMap((m) => m.questions);
     const rankedQuestions = [...allQuestions].sort((a, b) => {
       const aWrong = wrongQuestionIds.has(a.id) ? 1 : 0;
       const bWrong = wrongQuestionIds.has(b.id) ? 1 : 0;
@@ -380,7 +475,7 @@ export function buildSessionSnapshot(
 
     const allFlashcardIds = [
       ...dueFlashcardIds,
-      ...fallbackModules.flatMap((m) => m.flashcards.map((f) => f.id)),
+      ...subjectModules.flatMap((m) => m.flashcards.map((f) => f.id)),
     ];
     const uniqueFlashcards = [...new Set(allFlashcardIds)];
 
@@ -391,8 +486,7 @@ export function buildSessionSnapshot(
     };
   }
 
-  const targetModule =
-    modules.find((m) => m.id === rec.moduleId) ?? fallbackModules[0];
+  const targetModule = subjectModules.find((m) => m.id === rec.moduleId);
   if (!targetModule) {
     return { theoryCardIds: [], questionIds: [], flashcardIds: [] };
   }
@@ -419,7 +513,7 @@ export function buildSessionSnapshot(
 
   // 25 or 30 min: full module + extra reinforcement questions/cards from sibling modules
   const extraCount = targetMinutes === 30 ? 3 : 2;
-  const siblingQuestions = fallbackModules
+  const siblingQuestions = subjectModules
     .filter((m) => m.id !== targetModule.id)
     .flatMap((m) => m.questions)
     .sort((a, b) => {
@@ -430,7 +524,7 @@ export function buildSessionSnapshot(
 
   const extraCardIds = [
     ...dueFlashcardIds,
-    ...fallbackModules.filter((m) => m.id !== targetModule.id).flatMap((m) => m.flashcards.map((f) => f.id)),
+    ...subjectModules.filter((m) => m.id !== targetModule.id).flatMap((m) => m.flashcards.map((f) => f.id)),
   ];
 
   return {
@@ -444,4 +538,48 @@ export function buildSessionSnapshot(
       targetMinutes === 30 ? 6 : 5
     ),
   };
+}
+
+export function createBlockPlan(input: BlockPlanInput): PlannedBlock {
+  let recommendation: BlockRecommendation;
+  if (input.recommendationOverride?.trackId === input.track.id) {
+    recommendation = input.recommendationOverride;
+  } else if (input.moduleId) {
+    const mod = input.modules.find((m) => m.id === input.moduleId && m.trackId === input.track.id);
+    const subj = input.track.subjects.find((s) => s.id === (input.preferredSubjectId ?? mod?.subjectId));
+    const validModule = mod && subj?.id === mod.subjectId;
+    recommendation = {
+      sessionType: "module",
+      trackId: input.track.id,
+      subjectId: subj?.id ?? "",
+      subjectName: subj?.name ?? "",
+      moduleId: input.moduleId,
+      title: validModule ? mod.title : "Sem material de estudo",
+      reason: validModule ? "Módulo escolhido manualmente." : NO_STUDY_MATERIAL,
+      allModulesCompleted: false,
+    };
+    if (!validModule) {
+      return { recommendation, snapshot: { theoryCardIds: [], questionIds: [], flashcardIds: [] } };
+    }
+  } else {
+    recommendation = pickNextRecommendation({
+      track: input.track,
+      modules: input.modules,
+      sessions: input.sessions,
+      attempts: input.attempts,
+      reviews: input.reviews,
+      nowIso: input.nowIso,
+      preferredSubjectId: input.preferredSubjectId ?? null,
+    });
+  }
+
+  const snapshot = buildSessionSnapshot(
+    recommendation,
+    input.modules,
+    input.reviews,
+    input.attempts,
+    input.duration
+  );
+
+  return { recommendation, snapshot };
 }

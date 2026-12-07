@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense } from "react";
+import { Suspense, useMemo } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/AppShell";
 import { FocusBlockRunner } from "@/components/FocusBlockRunner";
@@ -15,18 +15,29 @@ function FocusBlockClient() {
     sessions,
     inProgressSession,
     catalog,
+    attempts,
     reviews,
+    supabaseConfigured,
     aiAvailable,
+    remoteAiAllowed,
     saveSession,
     recordAttempt,
     rateReview,
     flushActiveSeconds,
     getAccessToken,
+    scopeEpoch,
+    scopeKey,
+    scopeSignal,
+    isScopeActive,
   } = useApp();
 
   const requestedId = searchParams.get("id");
   const session =
     (requestedId ? sessions.find((s) => s.id === requestedId) : null) ?? inProgressSession;
+  const sessionAttempts = useMemo(
+    () => (session ? attempts.filter((a) => a.sessionId === session.id) : []),
+    [attempts, session]
+  );
 
   if (!ready) {
     return (
@@ -54,11 +65,19 @@ function FocusBlockClient() {
 
   return (
     <FocusBlockRunner
+      key={`${scopeKey}:${session.id}`}
       session={session}
       modules={catalog.modules}
+      attempts={sessionAttempts}
       reviews={reviews}
       subjectName={subjectName}
       aiAvailable={aiAvailable}
+      remoteAiAllowed={remoteAiAllowed}
+      supabaseConfigured={supabaseConfigured}
+      scopeEpoch={scopeEpoch}
+      scopeKey={scopeKey}
+      scopeSignal={scopeSignal}
+      isScopeActive={isScopeActive}
       getAccessToken={getAccessToken}
       onSaveSession={saveSession}
       onRecordAttempt={recordAttempt}

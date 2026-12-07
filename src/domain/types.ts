@@ -211,7 +211,7 @@ export interface OutboxEntry {
   createdAt: string;
 }
 
-export type SyncStateKind = "local" | "syncing" | "synced" | "pending" | "error";
+export type SyncStateKind = "local" | "offline" | "syncing" | "synced" | "pending" | "error";
 
 export interface SyncStatus {
   state: SyncStateKind;

@@ -11,6 +11,7 @@ interface AppShellProps {
   focusMode?: boolean;
   dueCount?: number;
   syncLabel?: string;
+  goalLabel?: string;
 }
 
 const LEFT_NAV = [
@@ -28,6 +29,7 @@ export function AppShell({
   focusMode = false,
   dueCount = 0,
   syncLabel,
+  goalLabel = "2h",
 }: AppShellProps) {
   const pathname = usePathname() || "/";
   const isFocus = focusMode || pathname === "/bloco" || pathname.startsWith("/bloco/");
@@ -56,7 +58,7 @@ export function AppShell({
               <span className="text-base font-extrabold tracking-tight text-[var(--ink)]">
                 Foco Bancário
               </span>
-              <span className="text-xs text-[var(--ink-muted)]">Cesgranrio · 2h/dia</span>
+              <span className="text-xs text-[var(--ink-muted)]">Cesgranrio · {goalLabel}/dia</span>
             </div>
           </Link>
 

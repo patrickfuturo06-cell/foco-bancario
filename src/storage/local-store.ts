@@ -27,7 +27,7 @@ export interface LocalStore {
   getTimeSlices(): Promise<StudyTimeSlice[]>;
   appendTimeSlice(slice: StudyTimeSlice, opts?: WriteOptions): Promise<void>;
   getQuestionAttempts(): Promise<QuestionAttempt[]>;
-  appendQuestionAttempt(attempt: QuestionAttempt, opts?: WriteOptions): Promise<void>;
+  appendQuestionAttempt(attempt: QuestionAttempt, opts?: WriteOptions): Promise<boolean>;
   getReviewItems(): Promise<ReviewItem[]>;
   upsertReviewItem(item: ReviewItem, opts?: WriteOptions): Promise<void>;
   getSolvedQuestions(): Promise<SolvedQuestion[]>;
@@ -40,6 +40,9 @@ export interface LocalStore {
   ackOutbox(entryIds: string[]): Promise<void>;
   getSyncCursor(): Promise<string | null>;
   setSyncCursor(cursorIso: string | null): Promise<void>;
+  getSyncCursors(): Promise<Partial<Record<SyncableTable, string | null>>>;
+  setTableSyncCursor(table: SyncableTable, cursorIso: string | null): Promise<void>;
+  clearLegacySyncCursor(): Promise<void>;
   hasAnyData(): Promise<boolean>;
   clearScope(): Promise<void>;
   mergeGuestIntoUser(userId: string): Promise<number>;
@@ -163,18 +166,81 @@ function makeId(): string {
   return `evt-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-function mergeByUpdatedAt<T extends { id: string; updatedAt: string }>(
-  list: T[],
-  incoming: T
-): T[] {
+const TIMESTAMP_PATTERN =
+  /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}:\d{2})(?:\.(\d+))?(Z|[+-]\d{2}(?::?\d{2})?)?$/i;
+
+/**
+ * Converte timestamps ISO/PostgreSQL (incluindo microssegundos) para nanossegundos Unix,
+ * preservando precisão submilissegundo perdida por Date.parse.
+ */
+export function parseTimestampNs(raw: string): bigint | null {
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+
+  const match = TIMESTAMP_PATTERN.exec(trimmed);
+  if (match) {
+    const [, datePart, timePart, fracPart = "", tzPart = "Z"] = match;
+    let normalizedTz = tzPart.toUpperCase();
+    if (normalizedTz !== "Z" && /^[+-]\d{2}$/.test(normalizedTz)) {
+      normalizedTz = `${normalizedTz}:00`;
+    } else if (/^[+-]\d{4}$/.test(normalizedTz)) {
+      normalizedTz = `${normalizedTz.slice(0, 3)}:${normalizedTz.slice(3)}`;
+    }
+    const baseMs = Date.parse(`${datePart}T${timePart}${normalizedTz}`);
+    if (!Number.isNaN(baseMs)) {
+      const subSecondNs = BigInt(fracPart.slice(0, 9).padEnd(9, "0"));
+      return BigInt(baseMs) * 1_000_000n + subSecondNs;
+    }
+  }
+
+  const fallbackMs = Date.parse(trimmed);
+  if (Number.isNaN(fallbackMs)) return null;
+  return BigInt(fallbackMs) * 1_000_000n;
+}
+
+/**
+ * Compara dois timestamps considerando precisão submilissegundo quando disponível.
+ */
+export function compareTimestamps(a: string, b: string): number {
+  const nsA = parseTimestampNs(a);
+  const nsB = parseTimestampNs(b);
+  if (nsA !== null && nsB !== null) {
+    if (nsA > nsB) return 1;
+    if (nsA < nsB) return -1;
+    return 0;
+  }
+  const msA = Date.parse(a);
+  const msB = Date.parse(b);
+  if (!Number.isNaN(msA) && !Number.isNaN(msB)) {
+    if (msA > msB) return 1;
+    if (msA < msB) return -1;
+    return 0;
+  }
+  if (nsA !== null || !Number.isNaN(msA)) return 1;
+  if (nsB !== null || !Number.isNaN(msB)) return -1;
+  return 0;
+}
+
+function mergeByUpdatedAt<
+  T extends { id: string; updatedAt: string; deletedAt?: string | null },
+>(list: T[], incoming: T, opts?: WriteOptions): T[] {
   const idx = list.findIndex((item) => item.id === incoming.id);
   if (idx === -1) return [...list, incoming];
-  if (Date.parse(incoming.updatedAt) >= Date.parse(list[idx].updatedAt)) {
-    const next = [...list];
-    next[idx] = incoming;
-    return next;
+  const existing = list[idx];
+  const cmp = compareTimestamps(incoming.updatedAt, existing.updatedAt);
+  if (cmp < 0) {
+    return list;
   }
-  return list;
+  if (cmp === 0 && opts?.fromSync) {
+    // Em empate de timestamp vindo do pull, preserva estado local,
+    // exceto quando a nuvem traz remoção (tombstone) para um item ainda ativo.
+    if (existing.deletedAt || !incoming.deletedAt) {
+      return list;
+    }
+  }
+  const next = [...list];
+  next[idx] = incoming;
+  return next;
 }
 
 const scopeLocks = new Map<string, Promise<unknown>>();
@@ -182,11 +248,13 @@ const scopeLocks = new Map<string, Promise<unknown>>();
 function runSerialized<T>(scope: string, task: () => Promise<T>): Promise<T> {
   const previous = scopeLocks.get(scope) ?? Promise.resolve();
   const next = previous.catch(() => undefined).then(task);
-  const tracked = next.finally(() => {
-    if (scopeLocks.get(scope) === tracked) {
-      scopeLocks.delete(scope);
-    }
-  });
+  const tracked = next
+    .catch(() => undefined)
+    .finally(() => {
+      if (scopeLocks.get(scope) === tracked) {
+        scopeLocks.delete(scope);
+      }
+    });
   scopeLocks.set(scope, tracked);
   return next;
 }
@@ -223,7 +291,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     saveSettings(settings, opts) {
       return locked(async () => {
         const current = await backend.get<UserSettings>("user_settings");
-        if (current && opts?.fromSync && Date.parse(current.updatedAt) > Date.parse(settings.updatedAt)) {
+        if (current && opts?.fromSync && compareTimestamps(current.updatedAt, settings.updatedAt) >= 0) {
           return;
         }
         await backend.set("user_settings", settings);
@@ -240,7 +308,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertSession(session, opts) {
       return locked(async () => {
         const list = (await backend.get<StudySession[]>("study_sessions")) ?? [];
-        const next = mergeByUpdatedAt(list, session);
+        const next = mergeByUpdatedAt(list, session, opts);
         await backend.set("study_sessions", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("study_sessions", session.id, session as unknown as Record<string, unknown>);
@@ -270,11 +338,20 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     appendQuestionAttempt(attempt, opts) {
       return locked(async () => {
         const list = (await backend.get<QuestionAttempt[]>("question_attempts")) ?? [];
-        if (list.some((a) => a.id === attempt.id)) return;
+        if (
+          list.some(
+            (a) =>
+              a.id === attempt.id ||
+              (a.sessionId === attempt.sessionId && a.questionId === attempt.questionId)
+          )
+        ) {
+          return false;
+        }
         await backend.set("question_attempts", [...list, attempt]);
         if (!opts?.fromSync) {
           await enqueueUnlocked("question_attempts", attempt.id, attempt as unknown as Record<string, unknown>);
         }
+        return true;
       });
     },
 
@@ -285,7 +362,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertReviewItem(item, opts) {
       return locked(async () => {
         const list = (await backend.get<ReviewItem[]>("review_items")) ?? [];
-        const next = mergeByUpdatedAt(list, item);
+        const next = mergeByUpdatedAt(list, item, opts);
         await backend.set("review_items", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("review_items", item.id, item as unknown as Record<string, unknown>);
@@ -300,7 +377,15 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertSolvedQuestion(item, opts) {
       return locked(async () => {
         const list = (await backend.get<SolvedQuestion[]>("solved_questions")) ?? [];
-        const next = mergeByUpdatedAt(list, item);
+        const existing = list.find((s) => s.id === item.id);
+        // Preserva miniatura local somente-dispositivo quando o pull/atualização omite o campo.
+        const candidate =
+          existing &&
+          item.localThumbnailDataUrl === undefined &&
+          existing.localThumbnailDataUrl !== undefined
+            ? { ...item, localThumbnailDataUrl: existing.localThumbnailDataUrl }
+            : item;
+        const next = mergeByUpdatedAt(list, candidate, opts);
         await backend.set("solved_questions", next);
         if (!opts?.fromSync) {
           // Strip local thumbnail before syncing to cloud (text-only sync)
@@ -318,7 +403,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertCustomTrack(track, opts) {
       return locked(async () => {
         const list = (await backend.get<CustomTrackRecord[]>("custom_tracks")) ?? [];
-        const next = mergeByUpdatedAt(list, track);
+        const next = mergeByUpdatedAt(list, track, opts);
         await backend.set("custom_tracks", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("custom_tracks", track.id, track as unknown as Record<string, unknown>);
@@ -333,7 +418,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertCustomModule(mod, opts) {
       return locked(async () => {
         const list = (await backend.get<CustomModuleRecord[]>("custom_modules")) ?? [];
-        const next = mergeByUpdatedAt(list, mod);
+        const next = mergeByUpdatedAt(list, mod, opts);
         await backend.set("custom_modules", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("custom_modules", mod.id, mod as unknown as Record<string, unknown>);
@@ -357,12 +442,36 @@ export function createLocalStore(scope: StoreScope): LocalStore {
       });
     },
 
-    async getSyncCursor() {
-      return (await backend.get<string | null>("sync_cursor")) ?? null;
+    getSyncCursor() {
+      return locked(async () => (await backend.get<string | null>("sync_cursor")) ?? null);
     },
 
-    async setSyncCursor(cursorIso) {
-      await backend.set("sync_cursor", cursorIso);
+    setSyncCursor(cursorIso) {
+      return locked(async () => {
+        await backend.set("sync_cursor", cursorIso);
+      });
+    },
+
+    getSyncCursors() {
+      return locked(async () => {
+        const saved =
+          await backend.get<Partial<Record<SyncableTable, string | null>>>("sync_cursors");
+        return saved ? { ...saved } : {};
+      });
+    },
+
+    setTableSyncCursor(table, cursorIso) {
+      return locked(async () => {
+        const current =
+          (await backend.get<Partial<Record<SyncableTable, string | null>>>("sync_cursors")) ?? {};
+        await backend.set("sync_cursors", { ...current, [table]: cursorIso });
+      });
+    },
+
+    clearLegacySyncCursor() {
+      return locked(async () => {
+        await backend.set("sync_cursor", null);
+      });
     },
 
     async hasAnyData() {
@@ -438,7 +547,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
       }
 
       const existingSettings = await userStore.getSettings();
-      if (Date.parse(guestSettings.updatedAt) > Date.parse(existingSettings.updatedAt)) {
+      if (compareTimestamps(guestSettings.updatedAt, existingSettings.updatedAt) > 0) {
         await userStore.saveSettings(guestSettings);
       }
 

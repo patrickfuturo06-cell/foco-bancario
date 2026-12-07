@@ -3,6 +3,9 @@ import {
   buildSessionSnapshot,
   calculateDailyStats,
   calculateSubjectMastery,
+  createBlockPlan,
+  formatGoalDuration,
+  getUniqueSessionAttempts,
   pickNextRecommendation,
   sliceElapsedSecondsByLocalDay,
 } from "@/domain/study-engine";
@@ -249,5 +252,257 @@ describe("Study Engine", () => {
     expect(mastery.accuracyPercent).toBe(50);
     expect(mastery.masteryPercent).toBeGreaterThan(0);
     expect(mastery.masteryPercent).toBeLessThan(100);
+  });
+
+  it("getUniqueSessionAttempts filtra pela sessão/bloco e preserva a tentativa mais antiga sem duplicar", () => {
+    const attempts: QuestionAttempt[] = [
+      { id: "a-late", sessionId: "s1", moduleId: "cb-mod-1", questionId: "q1", selectedOption: 2, isCorrect: true, answeredAt: "2026-12-07T10:05:00.000Z" },
+      { id: "a-early", sessionId: "s1", moduleId: "cb-mod-1", questionId: "q1", selectedOption: 0, isCorrect: false, answeredAt: "2026-12-07T10:01:00.000Z" },
+      { id: "a-other-sess", sessionId: "s2", moduleId: "cb-mod-1", questionId: "q2", selectedOption: 1, isCorrect: true, answeredAt: "2026-12-07T10:02:00.000Z" },
+      { id: "a-outside", sessionId: "s1", moduleId: "cb-mod-1", questionId: "q-extra", selectedOption: 0, isCorrect: true, answeredAt: "2026-12-07T10:03:00.000Z" },
+    ];
+
+    const unique = getUniqueSessionAttempts(attempts, "s1", ["q1", "q2"]);
+    expect(unique).toHaveLength(1);
+    expect(unique[0].id).toBe("a-early");
+    expect(unique[0].isCorrect).toBe(false);
+  });
+
+  it("formatGoalDuration formata metas de 60, 90, 120 e valores abaixo de 1h sem duplicação", () => {
+    expect(formatGoalDuration(60)).toBe("1h");
+    expect(formatGoalDuration(90)).toBe("1h30");
+    expect(formatGoalDuration(120)).toBe("2h");
+    expect(formatGoalDuration(150)).toBe("2h30");
+    expect(formatGoalDuration(45)).toBe("45 min");
+  });
+
+  it("createBlockPlan centraliza recomendação e snapshot para prévia e criação", () => {
+    for (const duration of [15, 20, 25, 30] as const) {
+      const plan = createBlockPlan({
+        track: sampleTrack,
+        modules: allModules,
+        sessions: [],
+        attempts: [],
+        reviews: [],
+        nowIso: "2026-12-07T12:00:00.000Z",
+        duration,
+      });
+      const directRec = pickNextRecommendation({
+        track: sampleTrack,
+        modules: allModules,
+        sessions: [],
+        attempts: [],
+        reviews: [],
+        nowIso: "2026-12-07T12:00:00.000Z",
+      });
+      const directSnap = buildSessionSnapshot(directRec, allModules, [], [], duration);
+      expect(plan.recommendation).toEqual(directRec);
+      expect(plan.snapshot).toEqual(directSnap);
+    }
+  });
+
+  it("exclui item de revisão legado sem conteúdo resolvível da seleção do bloco, preservando cartões com texto próprio", () => {
+    const reviews: ReviewItem[] = [
+      {
+        id: "flashcard:legacy-orphan-id",
+        itemType: "flashcard",
+        itemId: "legacy-orphan-id",
+        subjectId: "cb",
+        moduleId: "removed-mod",
+        frontOverride: null,
+        backOverride: null,
+        repetitions: 1,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        dueAt: "2026-12-01T10:00:00.000Z",
+        lastRating: "hard",
+        updatedAt: "2026-12-01T10:00:00.000Z",
+        deletedAt: null,
+      },
+      {
+        id: "solved_question:custom-override-1",
+        itemType: "solved_question",
+        itemId: "custom-override-1",
+        subjectId: "cb",
+        moduleId: null,
+        frontOverride: "Frente própria preservada",
+        backOverride: "Verso próprio preservado",
+        repetitions: 1,
+        intervalDays: 1,
+        easeFactor: 2.5,
+        dueAt: "2026-12-01T11:00:00.000Z",
+        lastRating: "hard",
+        updatedAt: "2026-12-01T11:00:00.000Z",
+        deletedAt: null,
+      },
+    ];
+
+    const plan = createBlockPlan({
+      track: sampleTrack,
+      modules: allModules,
+      sessions: [],
+      attempts: [],
+      reviews,
+      nowIso: "2026-12-07T12:00:00.000Z",
+      duration: 20,
+    });
+
+    expect(plan.snapshot.flashcardIds).not.toContain("legacy-orphan-id");
+    expect(plan.snapshot.flashcardIds).toContain("custom-override-1");
+  });
+});
+
+describe("Trilhas com material ausente", () => {
+  const track: Track = {
+    ...sampleTrack,
+    id: "trilha-ficticia",
+    source: "custom",
+    subjects: [
+      { id: "cb", name: "Matéria de peso 3", weight: 3, colorToken: "amber" },
+      { id: "pt", name: "Matéria de peso 2", weight: 2, colorToken: "sky" },
+    ],
+  };
+  const localModule: Module = { ...makeModule("pt", 7), trackId: track.id };
+  const nowIso = "2026-12-07T12:00:00.000Z";
+  const emptySnapshot = { theoryCardIds: [], questionIds: [], flashcardIds: [] };
+  const emptyPlanInput = {
+    track,
+    modules: allModules,
+    sessions: [],
+    attempts: [],
+    reviews: [],
+    nowIso,
+    duration: 20 as const,
+  };
+  const scannerCard: ReviewItem = {
+    id: "solved_question:scanner-card",
+    itemId: "scanner-card",
+    itemType: "solved_question",
+    subjectId: "pt",
+    moduleId: null,
+    frontOverride: "Frente fictícia",
+    backOverride: "Verso fictício",
+    repetitions: 1,
+    intervalDays: 1,
+    easeFactor: 2.5,
+    dueAt: nowIso,
+    lastRating: "hard",
+    updatedAt: nowIso,
+    deletedAt: null,
+  };
+
+  it("deixa vazia a composição de uma trilha sem módulos, mesmo com IDs de matérias em comum", () => {
+    expect(createBlockPlan(emptyPlanInput).snapshot).toEqual(emptySnapshot);
+  });
+
+  it("trilha sem matérias também oferece uma prévia vazia", () => {
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      track: { ...track, subjects: [] },
+    });
+    expect(plan.snapshot).toEqual(emptySnapshot);
+    expect(plan.recommendation.allModulesCompleted).toBe(false);
+  });
+
+  it("não anuncia conclusão para uma trilha sem módulos", () => {
+    const { recommendation } = createBlockPlan(emptyPlanInput);
+    expect(recommendation.allModulesCompleted).toBe(false);
+    expect(recommendation.reason).toMatch(/sem material/i);
+  });
+
+  it("prioriza matéria com módulo sobre matéria vazia de maior peso", () => {
+    const localQuestionsOnly = { ...localModule, theoryCards: [], flashcards: [] };
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      modules: [...allModules, localQuestionsOnly],
+    });
+    expect(plan.recommendation).toMatchObject({ subjectId: "pt", moduleId: localModule.id });
+  });
+
+  it("mantém a única matéria com conteúdo mesmo quando foi a última estudada", () => {
+    const completed: StudySession = {
+      id: "concluido-ficticio",
+      sessionType: "review_mix",
+      trackId: track.id,
+      subjectId: localModule.subjectId,
+      moduleId: null,
+      status: "completed",
+      targetMinutes: 20,
+      activeSeconds: 1200,
+      currentStage: "flashcards",
+      stageIndex: 0,
+      itemSnapshot: emptySnapshot,
+      startedAt: nowIso,
+      completedAt: nowIso,
+      updatedAt: nowIso,
+    };
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      modules: [...allModules, localModule],
+      sessions: [completed],
+    });
+    expect(plan.recommendation.moduleId).toBe(localModule.id);
+  });
+
+  it("seleção manual de matéria vazia não inclui módulos da matéria vizinha", () => {
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      modules: [localModule],
+      preferredSubjectId: "cb",
+    });
+    expect(plan.snapshot).toEqual(emptySnapshot);
+  });
+
+  it("recusa módulo de outra trilha mesmo em seleção explícita", () => {
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      moduleId: allModules[0].id,
+      preferredSubjectId: allModules[0].subjectId,
+    });
+    expect(plan.snapshot).toEqual(emptySnapshot);
+  });
+
+  it.each(["outra trilha", "outra matéria"])(
+    "não resolve o módulo alvo fora do escopo por ID (%s)",
+    (scope) => {
+      const foreignModule = scope === "outra trilha" ? allModules[0] : localModule;
+      const plan = createBlockPlan({
+        ...emptyPlanInput,
+        modules: [...allModules, localModule],
+        recommendationOverride: {
+          ...pickNextRecommendation(emptyPlanInput),
+          sessionType: "module",
+          subjectId: "cb",
+          moduleId: foreignModule.id,
+        },
+      });
+      expect(plan.snapshot).toEqual(emptySnapshot);
+    }
+  );
+
+  it("recomenda reforço só com cartão avulso salvo pelo Scanner", () => {
+    const { recommendation, snapshot } = createBlockPlan({
+      ...emptyPlanInput,
+      reviews: [scannerCard],
+    });
+    expect(recommendation).toMatchObject({ subjectId: "pt", sessionType: "review_mix" });
+    expect(recommendation.reason).toMatch(/cartões salvos/i);
+    expect(snapshot).toEqual({ ...emptySnapshot, flashcardIds: [scannerCard.itemId] });
+  });
+
+  it("exclui revisões vinculadas a módulo de outra trilha mesmo quando têm texto próprio", () => {
+    const foreignModule = allModules.find((module) => module.subjectId === "pt")!;
+    const foreignReview = {
+      ...scannerCard,
+      id: "solved_question:outro-modulo",
+      itemId: "outro-modulo",
+      moduleId: foreignModule.id,
+    };
+    const plan = createBlockPlan({
+      ...emptyPlanInput,
+      preferredSubjectId: "pt",
+      reviews: [scannerCard, foreignReview],
+    });
+    expect(plan.snapshot).toEqual({ ...emptySnapshot, flashcardIds: [scannerCard.itemId] });
   });
 });

@@ -19,6 +19,12 @@ import { compressQuestionImage } from "@/storage/image-compress";
 interface QuestionScannerViewProps {
   subjects: Subject[];
   aiAvailable: boolean;
+  remoteAiAllowed?: boolean;
+  supabaseConfigured?: boolean;
+  scopeEpoch?: number;
+  scopeKey?: string;
+  scopeSignal?: AbortSignal;
+  isScopeActive?: (epoch: number) => boolean;
   history: SolvedQuestion[];
   getAccessToken?: () => Promise<string | null>;
   onSaveSolved: (solved: SolvedQuestion) => Promise<void>;
@@ -46,9 +52,21 @@ function makeUuid(): string {
   return `sq-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function QuestionScannerView({
+export function QuestionScannerView(props: QuestionScannerViewProps) {
+  const instanceKey =
+    props.scopeKey ??
+    (props.scopeEpoch !== undefined ? `epoch:${props.scopeEpoch}` : "default");
+  return <QuestionScannerViewInner key={instanceKey} {...props} />;
+}
+
+function QuestionScannerViewInner({
   subjects,
   aiAvailable,
+  remoteAiAllowed = true,
+  supabaseConfigured = false,
+  scopeEpoch,
+  scopeSignal,
+  isScopeActive,
   history,
   getAccessToken,
   onSaveSolved,
@@ -75,6 +93,16 @@ export function QuestionScannerView({
   const [listening, setListening] = useState(false);
   const recognitionRef = useRef<SpeechRecognitionInstance | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const mountedRef = useRef(true);
+  const solveControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      solveControllerRef.current?.abort();
+    };
+  }, []);
 
   const [submitting, setSubmitting] = useState(false);
   const [progressValue, setProgressValue] = useState(0);
@@ -167,6 +195,30 @@ export function QuestionScannerView({
       setErrorMsg("Envie uma foto/print da questão ou digite sua dúvida.");
       return;
     }
+    const originEpoch = scopeEpoch;
+    const originSignal = scopeSignal;
+    const isStillActive = () => {
+      if (!mountedRef.current) return false;
+      if (originSignal?.aborted) return false;
+      if (originEpoch !== undefined && isScopeActive && !isScopeActive(originEpoch)) return false;
+      return true;
+    };
+    if (!remoteAiAllowed || !isStillActive()) {
+      setErrorMsg("Modo offline ou sessão somente local: confirme sua conta online para usar a IA.");
+      return;
+    }
+
+    const reqController = new AbortController();
+    solveControllerRef.current?.abort();
+    solveControllerRef.current = reqController;
+    const onScopeAbort = () => reqController.abort();
+    if (originSignal) {
+      if (originSignal.aborted) {
+        reqController.abort();
+        return;
+      }
+      originSignal.addEventListener("abort", onScopeAbort, { once: true });
+    }
 
     setErrorMsg(null);
     setSubmitting(true);
@@ -188,13 +240,28 @@ export function QuestionScannerView({
       }
 
       const token = getAccessToken ? await getAccessToken() : null;
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
+      if (supabaseConfigured && !token) {
+        setErrorMsg("Sessão ausente ou expirada. Entre novamente para usar a IA.");
+        return;
+      }
+
       const res = await fetch("/api/ai/solve-question", {
         method: "POST",
         headers: token ? { Authorization: `Bearer ${token}` } : undefined,
         body: formData,
+        signal: reqController.signal,
       });
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
 
       const payload = await res.json();
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
       if (!res.ok) {
         setErrorMsg(payload.message ?? "Não foi possível resolver a questão.");
         return;
@@ -221,29 +288,57 @@ export function QuestionScannerView({
 
       setProgressValue(100);
       await onSaveSolved(solved);
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
       setLatestResult({ solved, suggestedFlashcard: data.suggestedFlashcard });
       setText("");
       setNotes("");
       clearImage();
-    } catch {
+    } catch (err) {
+      if (
+        reqController.signal.aborted ||
+        !isStillActive() ||
+        (err instanceof Error && err.name === "AbortError")
+      ) {
+        return;
+      }
       setErrorMsg("Falha de rede ao enviar a questão. Verifique sua conexão.");
     } finally {
       window.clearInterval(progressTimer);
-      setSubmitting(false);
+      originSignal?.removeEventListener("abort", onScopeAbort);
+      if (solveControllerRef.current === reqController) {
+        solveControllerRef.current = null;
+      }
+      if (mountedRef.current) {
+        setSubmitting(false);
+      }
     }
   };
 
   const handleSaveFlashcard = async () => {
     if (!latestResult || latestResult.solved.savedAsFlashcard || savingFlashcard) return;
+    const originEpoch = scopeEpoch;
+    const originSignal = scopeSignal;
+    const isStillActive = () => {
+      if (!mountedRef.current) return false;
+      if (originSignal?.aborted) return false;
+      if (originEpoch !== undefined && isScopeActive && !isScopeActive(originEpoch)) return false;
+      return true;
+    };
+    if (!isStillActive()) return;
     setSavingFlashcard(true);
     try {
       await onSaveAsFlashcard(latestResult.solved, latestResult.suggestedFlashcard);
+      if (!isStillActive()) return;
       setLatestResult({
         ...latestResult,
         solved: { ...latestResult.solved, savedAsFlashcard: true },
       });
     } finally {
-      setSavingFlashcard(false);
+      if (mountedRef.current) {
+        setSavingFlashcard(false);
+      }
     }
   };
 
@@ -265,6 +360,16 @@ export function QuestionScannerView({
             <strong className="text-[var(--ink)]">IA não configurada neste ambiente</strong>
             <p className="text-[var(--ink-muted)]">
               Adicione <code className="font-mono-num">GEMINI_API_KEY</code> no servidor para ativar o Scanner de Questões. Enquanto isso, todos os blocos curados, questões e revisões continuam 100% funcionais.
+            </p>
+          </div>
+        </Card>
+      ) : !remoteAiAllowed ? (
+        <Card className="border-[var(--accent-bright)]/40 bg-[var(--accent-soft)]/60 flex items-start gap-3">
+          <AlertCircle className="size-5 shrink-0 text-[var(--accent-ink)] mt-0.5" aria-hidden="true" />
+          <div className="flex flex-col gap-1 text-sm">
+            <strong className="text-[var(--ink)]">IA indisponível no modo offline ou somente local</strong>
+            <p className="text-[var(--ink-muted)]">
+              Entre e confirme sua conta online para enviar questões à IA. Seu histórico resolvido neste aparelho segue acessível abaixo.
             </p>
           </div>
         </Card>
@@ -412,7 +517,12 @@ export function QuestionScannerView({
             </p>
           ) : null}
 
-          <Button type="submit" size="lg" className="w-full" disabled={!aiAvailable || submitting || compressing}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full"
+            disabled={!aiAvailable || !remoteAiAllowed || submitting || compressing}
+          >
             <Sparkles className="size-4.5" aria-hidden="true" />
             {submitting ? "Analisando..." : "Resolver passo a passo"}
           </Button>
