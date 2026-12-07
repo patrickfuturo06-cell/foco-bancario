@@ -34,6 +34,8 @@ interface ProgressViewProps {
   sessions: StudySession[];
   supabaseConfigured: boolean;
   user: AuthUserInfo | null;
+  accountConfirmed?: boolean;
+  authNotice?: string | null;
   syncStatus: SyncStatus;
   hasGuestData: boolean;
   onUpdateSettings: (patch: Partial<UserSettings>) => Promise<void>;
@@ -56,6 +58,8 @@ export function ProgressView({
   sessions,
   supabaseConfigured,
   user,
+  accountConfirmed = true,
+  authNotice = null,
   syncStatus,
   hasGuestData,
   onUpdateSettings,
@@ -69,6 +73,7 @@ export function ProgressView({
   const [authLoading, setAuthLoading] = useState(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [mergeFeedback, setMergeFeedback] = useState<string | null>(null);
+  const [merging, setMerging] = useState(false);
 
   const completedModuleIds = new Set(
     sessions.filter((s) => s.status === "completed" && s.moduleId).map((s) => s.moduleId as string)
@@ -90,8 +95,18 @@ export function ProgressView({
   };
 
   const handleMerge = async () => {
-    const count = await onMergeGuest();
-    setMergeFeedback(`${count} registro(s) locais mesclados à sua conta.`);
+    if (!accountConfirmed || merging) return;
+    setMerging(true);
+    try {
+      const count = await onMergeGuest();
+      if (count > 0) {
+        setMergeFeedback(`${count} registro(s) locais mesclados à sua conta.`);
+      } else {
+        setMergeFeedback("Confirme sua conta online antes de mesclar os dados locais.");
+      }
+    } finally {
+      setMerging(false);
+    }
   };
 
   return (
@@ -284,9 +299,11 @@ export function ProgressView({
               ? "Sincronizado"
               : syncStatus.state === "syncing"
                 ? "Sincronizando"
-                : syncStatus.state === "error"
-                  ? "Erro de sync"
-                  : "Local"}
+                : syncStatus.state === "offline" || (user && !accountConfirmed)
+                  ? "Offline (local)"
+                  : syncStatus.state === "error"
+                    ? "Erro de sync"
+                    : "Local"}
           </Badge>
         </div>
 
@@ -297,11 +314,17 @@ export function ProgressView({
         ) : user ? (
           <div className="flex flex-col gap-3">
             <p className="text-sm text-[var(--ink)]">
-              Conectado como <strong>{user.email}</strong>
+              {accountConfirmed ? "Conectado como " : "Sessão local salva como "}
+              <strong>{user.email ?? user.id}</strong>
               {syncStatus.lastSyncedAt
                 ? ` · última sync às ${new Date(syncStatus.lastSyncedAt).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                 : ""}
             </p>
+            {authNotice ? (
+              <p role="status" className="text-xs font-medium text-[var(--accent-ink)]">
+                {authNotice}
+              </p>
+            ) : null}
             {syncStatus.lastError ? (
               <p className="text-xs text-[var(--danger)]">{syncStatus.lastError}</p>
             ) : null}
@@ -309,10 +332,16 @@ export function ProgressView({
             {hasGuestData ? (
               <div className="rounded-2xl bg-[var(--accent-soft)] p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-semibold text-[var(--accent-ink)]">
-                  Há estudos salvos localmente antes do login. Deseja mesclar na sua conta?
+                  {accountConfirmed
+                    ? "Há estudos salvos localmente antes do login. Deseja mesclar na sua conta?"
+                    : "Há estudos locais de convidado. Confirme sua conta online antes de mesclar."}
                 </span>
-                <Button size="sm" onClick={handleMerge}>
-                  Mesclar agora
+                <Button
+                  size="sm"
+                  disabled={!accountConfirmed || merging}
+                  onClick={handleMerge}
+                >
+                  {merging ? "Mesclando..." : "Mesclar agora"}
                 </Button>
               </div>
             ) : null}
@@ -323,7 +352,7 @@ export function ProgressView({
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="secondary" onClick={onSyncNow}>
                 <RefreshCw className="size-4" aria-hidden="true" />
-                Sincronizar agora
+                {accountConfirmed ? "Sincronizar agora" : "Confirmar e sincronizar"}
               </Button>
               <Button size="sm" variant="ghost" onClick={onSignOut}>
                 <LogOut className="size-4" aria-hidden="true" />
@@ -333,6 +362,11 @@ export function ProgressView({
           </div>
         ) : (
           <form onSubmit={handleLogin} className="flex flex-col gap-3">
+            {authNotice ? (
+              <p role="status" className="rounded-2xl bg-[var(--accent-soft)] px-3.5 py-2.5 text-xs font-medium text-[var(--accent-ink)]">
+                {authNotice}
+              </p>
+            ) : null}
             <p className="text-xs text-[var(--ink-muted)]">
               Acesso exclusivo da sua conta pessoal (cadastro público desativado por segurança).
             </p>

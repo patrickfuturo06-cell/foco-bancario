@@ -12,6 +12,7 @@ import {
   XCircle,
 } from "lucide-react";
 import { Badge, Button, Card, ProgressBar, cn } from "@/components/ui/primitives";
+import { getBlockContent, getUniqueSessionAttempts } from "@/domain/study-engine";
 import type {
   ExplainErrorResponse,
   Flashcard,
@@ -28,9 +29,16 @@ import type {
 interface FocusBlockRunnerProps {
   session: StudySession;
   modules: Module[];
+  attempts?: QuestionAttempt[];
   reviews?: ReviewItem[];
   subjectName: string;
   aiAvailable: boolean;
+  remoteAiAllowed?: boolean;
+  supabaseConfigured?: boolean;
+  scopeEpoch?: number;
+  scopeKey?: string;
+  scopeSignal?: AbortSignal;
+  isScopeActive?: (epoch: number) => boolean;
   getAccessToken?: () => Promise<string | null>;
   onSaveSession: (session: StudySession) => Promise<void>;
   onRecordAttempt: (attempt: QuestionAttempt) => Promise<void>;
@@ -67,12 +75,28 @@ function makeUuid(): string {
   return `att-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
 }
 
-export function FocusBlockRunner({
+export function FocusBlockRunner(props: FocusBlockRunnerProps) {
+  const instanceKey =
+    props.scopeKey !== undefined
+      ? `${props.scopeKey}:${props.session.id}`
+      : props.scopeEpoch !== undefined
+        ? `epoch:${props.scopeEpoch}:${props.session.id}`
+        : props.session.id;
+  return <FocusBlockRunnerInner key={instanceKey} {...props} />;
+}
+
+function FocusBlockRunnerInner({
   session,
   modules,
+  attempts = [],
   reviews = [],
   subjectName,
   aiAvailable,
+  remoteAiAllowed = true,
+  supabaseConfigured = false,
+  scopeEpoch,
+  scopeSignal,
+  isScopeActive,
   getAccessToken,
   onSaveSession,
   onRecordAttempt,
@@ -83,6 +107,9 @@ export function FocusBlockRunner({
 }: FocusBlockRunnerProps) {
   // Resolve snapshot items cleanly into maps
   const { theoryCards, questions, flashcards } = useMemo(() => {
+    const { subjectModules, reviewCards } = getBlockContent(
+      session.trackId, session.subjectId, modules, reviews
+    );
     const theoryMap = new Map<string, TheoryCard>();
     const questionMap = new Map<string, { question: Question; moduleId: string }>();
     const flashcardMap = new Map<
@@ -90,15 +117,15 @@ export function FocusBlockRunner({
       { card: Flashcard; itemType: ReviewItem["itemType"]; moduleId: string | null }
     >();
 
-    for (const mod of modules) {
+    for (const mod of subjectModules) {
       for (const t of mod.theoryCards) theoryMap.set(t.id, t);
       for (const q of mod.questions) questionMap.set(q.id, { question: q, moduleId: mod.id });
       for (const f of mod.flashcards) {
         flashcardMap.set(f.id, { card: f, itemType: "flashcard", moduleId: mod.id });
       }
     }
-    for (const rev of reviews) {
-      if (!rev.deletedAt && rev.frontOverride && rev.backOverride && !flashcardMap.has(rev.itemId)) {
+    for (const rev of reviewCards) {
+      if (rev.frontOverride && rev.backOverride && !flashcardMap.has(rev.itemId)) {
         flashcardMap.set(rev.itemId, {
           card: { id: rev.itemId, front: rev.frontOverride, back: rev.backOverride },
           itemType: rev.itemType,
@@ -121,7 +148,9 @@ export function FocusBlockRunner({
             Boolean(x)
         ),
     };
-  }, [modules, reviews, session.itemSnapshot]);
+  }, [modules, reviews, session.itemSnapshot, session.subjectId, session.trackId]);
+  const totalSteps = theoryCards.length + questions.length + flashcards.length;
+  const hasBlockMaterial = totalSteps > 0;
 
   const [stage, setStage] = useState<SessionStage>(session.currentStage);
   const [stageIndex, setStageIndex] = useState<number>(session.stageIndex);
@@ -131,14 +160,41 @@ export function FocusBlockRunner({
   const [completed, setCompleted] = useState<boolean>(session.status === "completed");
   const [breakCountdown, setBreakCountdown] = useState<number | null>(null);
 
-  // Question interaction state
+  // Question interaction and persistence states
   const [selectedOption, setSelectedOption] = useState<number | null>(null);
-  const [answered, setAnswered] = useState<boolean>(false);
-  const [correctCount, setCorrectCount] = useState<number>(0);
-  const [answeredCount, setAnsweredCount] = useState<number>(0);
+  const [localAttempts, setLocalAttempts] = useState<QuestionAttempt[]>([]);
+  const [savingAttempt, setSavingAttempt] = useState<boolean>(false);
+  const [advancing, setAdvancing] = useState<boolean>(false);
+  const [finishing, setFinishing] = useState<boolean>(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [aiExplainLoading, setAiExplainLoading] = useState<boolean>(false);
   const [aiExplanation, setAiExplanation] = useState<ExplainErrorResponse | null>(null);
   const [aiExplainError, setAiExplainError] = useState<string | null>(null);
+  const savingAttemptRef = useRef<boolean>(false);
+  const advancingRef = useRef<boolean>(false);
+  const finishingRef = useRef<boolean>(false);
+  const completedRef = useRef<boolean>(session.status === "completed");
+  const completedAtRef = useRef<string | null>(session.completedAt);
+  const checkpointQueueRef = useRef<Promise<void>>(Promise.resolve());
+  const mountedRef = useRef<boolean>(true);
+  const explainControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      explainControllerRef.current?.abort();
+    };
+  }, []);
+
+  const sessionAttemptsByQuestion = useMemo(() => {
+    const unique = getUniqueSessionAttempts(
+      [...attempts, ...localAttempts],
+      session.id,
+      session.itemSnapshot.questionIds
+    );
+    return new Map(unique.map((attempt) => [attempt.questionId, attempt]));
+  }, [attempts, localAttempts, session.id, session.itemSnapshot.questionIds]);
 
   // Flashcard state
   const [cardFlipped, setCardFlipped] = useState<boolean>(false);
@@ -165,7 +221,13 @@ export function FocusBlockRunner({
   }, [stage, stageIndex]);
 
   useEffect(() => {
-    sessionRef.current = session;
+    if (session.status === "completed") {
+      completedRef.current = true;
+      completedAtRef.current = session.completedAt ?? completedAtRef.current;
+      sessionRef.current = session;
+    } else if (!completedRef.current) {
+      sessionRef.current = session;
+    }
   }, [session]);
 
   useEffect(() => {
@@ -183,16 +245,39 @@ export function FocusBlockRunner({
     await onFlushRef.current(startIso, endIso, delta);
   }, []);
 
-  const persistCheckpoint = useCallback(async (overrides?: Partial<StudySession>) => {
-    const nowIso = new Date().toISOString();
-    await onSaveRef.current({
-      ...sessionRef.current,
-      activeSeconds: activeSecondsRef.current,
-      currentStage: stageRef.current,
-      stageIndex: stageIndexRef.current,
-      updatedAt: nowIso,
-      ...overrides,
-    });
+  const persistCheckpoint = useCallback((overrides?: Partial<StudySession>) => {
+    const run = checkpointQueueRef.current
+      .catch(() => undefined)
+      .then(async () => {
+        const nowIso = new Date().toISOString();
+        const isCompleted = completedRef.current || overrides?.status === "completed";
+        if (isCompleted) {
+          completedRef.current = true;
+          completedAtRef.current =
+            overrides?.completedAt ??
+            completedAtRef.current ??
+            sessionRef.current.completedAt ??
+            nowIso;
+        }
+        const nextSession: StudySession = {
+          ...sessionRef.current,
+          activeSeconds: activeSecondsRef.current,
+          currentStage: stageRef.current,
+          stageIndex: stageIndexRef.current,
+          updatedAt: nowIso,
+          ...overrides,
+          ...(isCompleted
+            ? {
+                status: "completed" as const,
+                completedAt: completedAtRef.current,
+              }
+            : {}),
+        };
+        sessionRef.current = nextSession;
+        await onSaveRef.current(nextSession);
+      });
+    checkpointQueueRef.current = run.catch(() => undefined);
+    return run;
   }, []);
 
   const flushAndPersistSequentially = useCallback(
@@ -205,7 +290,7 @@ export function FocusBlockRunner({
 
   // Main 1-second timer (only ticks while visible, unpaused, and not completed)
   useEffect(() => {
-    if (paused || completed) return;
+    if (paused || completed || !hasBlockMaterial) return;
     const id = window.setInterval(() => {
       if (document.hidden) return;
       const tickIso = new Date().toISOString();
@@ -216,26 +301,26 @@ export function FocusBlockRunner({
       setActiveSeconds((prev) => prev + 1);
       unflushedSecondsRef.current += 1;
       if (unflushedSecondsRef.current >= 15) {
-        void flushAndPersistSequentially(tickIso);
+        void flushAndPersistSequentially(tickIso).catch(() => undefined);
       }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [completed, flushAndPersistSequentially, paused]);
+  }, [completed, flushAndPersistSequentially, hasBlockMaterial, paused]);
 
   // Immediate flush on hide + auto-pause if tab stays hidden > 30s (Review Focus #2 + Important #4)
   useEffect(() => {
-    if (completed) return;
+    if (completed || !hasBlockMaterial) return;
     let hiddenPauseTimer: ReturnType<typeof setTimeout> | null = null;
 
     const handleVisibility = () => {
       if (document.hidden) {
         hiddenSinceRef.current = Date.now();
         // Flush seconds already accumulated BEFORE tab became hidden, anchored to lastActiveIso
-        void flushAndPersistSequentially(lastActiveIsoRef.current);
+        void flushAndPersistSequentially(lastActiveIsoRef.current).catch(() => undefined);
         hiddenPauseTimer = setTimeout(() => {
           setPaused(true);
           setAutoPausedNotice(true);
-          void persistCheckpoint();
+          void persistCheckpoint().catch(() => undefined);
         }, AUTO_PAUSE_HIDDEN_MS);
       } else {
         if (hiddenPauseTimer) {
@@ -248,7 +333,7 @@ export function FocusBlockRunner({
           if (hiddenElapsed > AUTO_PAUSE_HIDDEN_MS) {
             setPaused(true);
             setAutoPausedNotice(true);
-            void persistCheckpoint();
+            void persistCheckpoint().catch(() => undefined);
           } else {
             const nowIso = new Date().toISOString();
             sliceStartIsoRef.current = nowIso;
@@ -259,7 +344,7 @@ export function FocusBlockRunner({
     };
 
     const handlePageHide = () => {
-      void flushAndPersistSequentially(lastActiveIsoRef.current);
+      void flushAndPersistSequentially(lastActiveIsoRef.current).catch(() => undefined);
     };
 
     document.addEventListener("visibilitychange", handleVisibility);
@@ -268,9 +353,9 @@ export function FocusBlockRunner({
       document.removeEventListener("visibilitychange", handleVisibility);
       window.removeEventListener("pagehide", handlePageHide);
       if (hiddenPauseTimer) clearTimeout(hiddenPauseTimer);
-      void flushPendingTime(lastActiveIsoRef.current);
+      void flushPendingTime(lastActiveIsoRef.current).catch(() => undefined);
     };
-  }, [completed, flushAndPersistSequentially, flushPendingTime, persistCheckpoint]);
+  }, [completed, flushAndPersistSequentially, flushPendingTime, hasBlockMaterial, persistCheckpoint]);
 
   // 5-minute break countdown after completion
   useEffect(() => {
@@ -285,7 +370,6 @@ export function FocusBlockRunner({
   const remainingSeconds = Math.max(0, targetSeconds - activeSeconds);
   const overtimeReached = activeSeconds >= targetSeconds;
 
-  const totalSteps = theoryCards.length + questions.length + flashcards.length;
   const completedSteps =
     stage === "theory"
       ? stageIndex
@@ -294,18 +378,42 @@ export function FocusBlockRunner({
         : theoryCards.length + questions.length + stageIndex;
 
   const finishBlock = async () => {
-    setCompleted(true);
-    await flushPendingTime();
+    if (finishingRef.current || completedRef.current || savingAttemptRef.current) return;
+    finishingRef.current = true;
+    setFinishing(true);
+    setActionError(null);
     const nowIso = new Date().toISOString();
-    await persistCheckpoint({
-      status: "completed",
-      completedAt: nowIso,
-    });
+    completedRef.current = true;
+    completedAtRef.current = nowIso;
+    try {
+      await flushPendingTime();
+      await persistCheckpoint({
+        status: "completed",
+        completedAt: nowIso,
+      });
+      setCompleted(true);
+    } catch {
+      completedRef.current = false;
+      completedAtRef.current = null;
+      sessionRef.current = {
+        ...sessionRef.current,
+        status: "in_progress",
+        completedAt: null,
+      };
+      setActionError("Não foi possível concluir o bloco agora. Tente novamente.");
+    } finally {
+      finishingRef.current = false;
+      setFinishing(false);
+    }
   };
 
   const handleSafeExit = async () => {
-    await flushPendingTime();
-    await persistCheckpoint();
+    try {
+      await flushPendingTime();
+      await persistCheckpoint();
+    } catch {
+      // Allow exiting safely even if a transient storage write fails
+    }
     onExit();
   };
 
@@ -316,57 +424,145 @@ export function FocusBlockRunner({
       sliceStartIsoRef.current = new Date().toISOString();
     } else {
       setPaused(true);
-      await flushPendingTime();
-      await persistCheckpoint();
+      try {
+        await flushPendingTime();
+        await persistCheckpoint();
+      } catch {
+        setActionError("Cronômetro pausado, mas houve falha ao salvar o checkpoint local.");
+      }
     }
   };
 
   const handleNextTheory = async () => {
+    if (finishingRef.current || savingAttemptRef.current) return;
+    setActionError(null);
     if (stageIndex + 1 < theoryCards.length) {
       const nextIdx = stageIndex + 1;
+      stageRef.current = "theory";
+      stageIndexRef.current = nextIdx;
       setStageIndex(nextIdx);
-      await persistCheckpoint({ currentStage: "theory", stageIndex: nextIdx });
+      try {
+        await persistCheckpoint({ currentStage: "theory", stageIndex: nextIdx });
+      } catch {
+        setActionError("Não foi possível salvar o progresso da leitura.");
+      }
     } else if (questions.length > 0) {
+      stageRef.current = "questions";
+      stageIndexRef.current = 0;
       setStage("questions");
       setStageIndex(0);
-      await persistCheckpoint({ currentStage: "questions", stageIndex: 0 });
+      try {
+        await persistCheckpoint({ currentStage: "questions", stageIndex: 0 });
+      } catch {
+        setActionError("Não foi possível salvar a transição para questões.");
+      }
     } else if (flashcards.length > 0) {
+      stageRef.current = "flashcards";
+      stageIndexRef.current = 0;
       setStage("flashcards");
       setStageIndex(0);
-      await persistCheckpoint({ currentStage: "flashcards", stageIndex: 0 });
+      try {
+        await persistCheckpoint({ currentStage: "flashcards", stageIndex: 0 });
+      } catch {
+        setActionError("Não foi possível salvar a transição para revisão.");
+      }
     } else {
       await finishBlock();
     }
   };
 
   const currentQuestionEntry = stage === "questions" ? questions[stageIndex] : undefined;
+  const currentAttempt = currentQuestionEntry
+    ? sessionAttemptsByQuestion.get(currentQuestionEntry.question.id)
+    : undefined;
+  const isQuestionAnswered = Boolean(currentAttempt);
+  const effectiveSelectedOption = currentAttempt ? currentAttempt.selectedOption : selectedOption;
 
   const handleConfirmQuestion = async () => {
-    if (!currentQuestionEntry || selectedOption === null || answered) return;
-    const isCorrect = selectedOption === currentQuestionEntry.question.correctIndex;
-    setAnswered(true);
-    setAnsweredCount((c) => c + 1);
-    if (isCorrect) setCorrectCount((c) => c + 1);
-
-    await onRecordAttempt({
+    if (
+      !currentQuestionEntry ||
+      selectedOption === null ||
+      isQuestionAnswered ||
+      savingAttemptRef.current ||
+      advancingRef.current ||
+      finishingRef.current
+    ) {
+      return;
+    }
+    const questionId = currentQuestionEntry.question.id;
+    const newAttempt: QuestionAttempt = {
       id: makeUuid(),
       sessionId: session.id,
       moduleId: currentQuestionEntry.moduleId,
-      questionId: currentQuestionEntry.question.id,
+      questionId,
       selectedOption,
-      isCorrect,
+      isCorrect: selectedOption === currentQuestionEntry.question.correctIndex,
       answeredAt: new Date().toISOString(),
-    });
-    await flushPendingTime();
-    await persistCheckpoint();
+    };
+
+    savingAttemptRef.current = true;
+    setSavingAttempt(true);
+    setActionError(null);
+
+    try {
+      await onRecordAttempt(newAttempt);
+      try {
+        await flushPendingTime();
+        await persistCheckpoint();
+      } catch {
+        setActionError("Resposta salva, mas houve falha ao atualizar o checkpoint da sessão.");
+      }
+      setLocalAttempts((prev) =>
+        prev.some((a) => a.sessionId === session.id && a.questionId === questionId)
+          ? prev
+          : [...prev, newAttempt]
+      );
+    } catch {
+      setActionError("Não foi possível salvar sua resposta. Tente novamente.");
+    } finally {
+      savingAttemptRef.current = false;
+      setSavingAttempt(false);
+    }
   };
 
   const handleExplainError = async () => {
-    if (!currentQuestionEntry || selectedOption === null || !aiAvailable) return;
+    if (!currentQuestionEntry || effectiveSelectedOption === null || !aiAvailable) return;
+    const originEpoch = scopeEpoch;
+    const originSignal = scopeSignal;
+    const isStillActive = () => {
+      if (!mountedRef.current) return false;
+      if (originSignal?.aborted) return false;
+      if (originEpoch !== undefined && isScopeActive && !isScopeActive(originEpoch)) return false;
+      return true;
+    };
+    if (!remoteAiAllowed || !isStillActive()) {
+      setAiExplainError("Modo offline ou sessão somente local: confirme sua conta online para usar a IA.");
+      return;
+    }
+
+    const reqController = new AbortController();
+    explainControllerRef.current?.abort();
+    explainControllerRef.current = reqController;
+    const onScopeAbort = () => reqController.abort();
+    if (originSignal) {
+      if (originSignal.aborted) {
+        reqController.abort();
+        return;
+      }
+      originSignal.addEventListener("abort", onScopeAbort, { once: true });
+    }
+
     setAiExplainLoading(true);
     setAiExplainError(null);
     try {
       const token = getAccessToken ? await getAccessToken() : null;
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
+      if (supabaseConfigured && !token) {
+        setAiExplainError("Sessão ausente ou expirada. Entre novamente para usar a IA.");
+        return;
+      }
       const res = await fetch("/api/ai/explain-error", {
         method: "POST",
         headers: {
@@ -376,72 +572,127 @@ export function FocusBlockRunner({
         body: JSON.stringify({
           subjectName,
           statement: currentQuestionEntry.question.statement,
-          selectedOption: currentQuestionEntry.question.options[selectedOption],
+          selectedOption: currentQuestionEntry.question.options[effectiveSelectedOption],
           correctOption:
             currentQuestionEntry.question.options[currentQuestionEntry.question.correctIndex],
           explanation: currentQuestionEntry.question.explanation,
         }),
+        signal: reqController.signal,
       });
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
       const data = await res.json();
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
       if (!res.ok) {
         setAiExplainError(data.message ?? "Não foi possível gerar a explicação agora.");
         return;
       }
       setAiExplanation(data as ExplainErrorResponse);
-    } catch {
+    } catch (err) {
+      if (
+        reqController.signal.aborted ||
+        !isStillActive() ||
+        (err instanceof Error && err.name === "AbortError")
+      ) {
+        return;
+      }
       setAiExplainError("Erro de conexão ao consultar a IA.");
     } finally {
-      setAiExplainLoading(false);
+      originSignal?.removeEventListener("abort", onScopeAbort);
+      if (explainControllerRef.current === reqController) {
+        explainControllerRef.current = null;
+      }
+      if (mountedRef.current) {
+        setAiExplainLoading(false);
+      }
     }
   };
 
   const handleNextQuestion = async () => {
-    setSelectedOption(null);
-    setAnswered(false);
-    setAiExplanation(null);
-    setAiExplainError(null);
-
-    if (stageIndex + 1 < questions.length) {
-      const nextIdx = stageIndex + 1;
-      setStageIndex(nextIdx);
-      await persistCheckpoint({ currentStage: "questions", stageIndex: nextIdx });
-    } else if (flashcards.length > 0) {
-      setStage("flashcards");
-      setStageIndex(0);
-      await persistCheckpoint({ currentStage: "flashcards", stageIndex: 0 });
-    } else {
-      await finishBlock();
+    if (advancingRef.current || finishingRef.current || savingAttemptRef.current) return;
+    advancingRef.current = true;
+    setAdvancing(true);
+    setActionError(null);
+    try {
+      if (stageIndex + 1 < questions.length) {
+        const nextIdx = stageIndex + 1;
+        await persistCheckpoint({ currentStage: "questions", stageIndex: nextIdx });
+        stageRef.current = "questions";
+        stageIndexRef.current = nextIdx;
+        setSelectedOption(null);
+        setAiExplanation(null);
+        setAiExplainError(null);
+        setStageIndex(nextIdx);
+      } else if (flashcards.length > 0) {
+        await persistCheckpoint({ currentStage: "flashcards", stageIndex: 0 });
+        stageRef.current = "flashcards";
+        stageIndexRef.current = 0;
+        setSelectedOption(null);
+        setAiExplanation(null);
+        setAiExplainError(null);
+        setStage("flashcards");
+        setStageIndex(0);
+      } else {
+        await finishBlock();
+      }
+    } catch {
+      setActionError("Não foi possível avançar para o próximo passo. Tente novamente.");
+    } finally {
+      advancingRef.current = false;
+      setAdvancing(false);
     }
   };
 
   const currentFlashcardEntry = stage === "flashcards" ? flashcards[stageIndex] : undefined;
 
   const handleRateFlashcard = async (rating: ReviewRating) => {
-    if (!currentFlashcardEntry) return;
-    await onRateReview(
-      {
-        itemType: currentFlashcardEntry.itemType,
-        itemId: currentFlashcardEntry.card.id,
-        subjectId: session.subjectId,
-        moduleId: currentFlashcardEntry.moduleId,
-        frontOverride: currentFlashcardEntry.card.front,
-        backOverride: currentFlashcardEntry.card.back,
-      },
-      rating
-    );
-    setCardFlipped(false);
+    if (!currentFlashcardEntry || advancingRef.current || finishingRef.current || savingAttemptRef.current) {
+      return;
+    }
+    advancingRef.current = true;
+    setAdvancing(true);
+    setActionError(null);
+    try {
+      await onRateReview(
+        {
+          itemType: currentFlashcardEntry.itemType,
+          itemId: currentFlashcardEntry.card.id,
+          subjectId: session.subjectId,
+          moduleId: currentFlashcardEntry.moduleId,
+          frontOverride: currentFlashcardEntry.card.front,
+          backOverride: currentFlashcardEntry.card.back,
+        },
+        rating
+      );
+      setCardFlipped(false);
 
-    if (stageIndex + 1 < flashcards.length) {
-      const nextIdx = stageIndex + 1;
-      setStageIndex(nextIdx);
-      await persistCheckpoint({ currentStage: "flashcards", stageIndex: nextIdx });
-    } else {
-      await finishBlock();
+      if (stageIndex + 1 < flashcards.length) {
+        const nextIdx = stageIndex + 1;
+        stageRef.current = "flashcards";
+        stageIndexRef.current = nextIdx;
+        setStageIndex(nextIdx);
+        await persistCheckpoint({ currentStage: "flashcards", stageIndex: nextIdx });
+      } else {
+        await finishBlock();
+      }
+    } catch {
+      setActionError("Não foi possível salvar sua revisão agora. Tente novamente.");
+    } finally {
+      advancingRef.current = false;
+      setAdvancing(false);
     }
   };
 
   if (completed) {
     const minutesDone = Math.max(1, Math.round(activeSeconds / 60));
+    const answeredCount = sessionAttemptsByQuestion.size;
+    let correctCount = 0;
+    for (const attempt of sessionAttemptsByQuestion.values()) {
+      if (attempt.isCorrect) correctCount += 1;
+    }
     const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
 
     return (
@@ -497,6 +748,18 @@ export function FocusBlockRunner({
           </div>
         </Card>
       </div>
+    );
+  }
+
+  if (!hasBlockMaterial) {
+    return (
+      <Card className="flex flex-col items-center gap-4 py-10 text-center">
+        <h1 className="text-xl font-bold text-[var(--ink)]">Conteúdo indisponível</h1>
+        <p className="text-sm text-[var(--ink-muted)]">
+          O material deste bloco não está disponível. Volte à tela Agora para descartá-lo.
+        </p>
+        <Button onClick={onExit}>Voltar para Agora</Button>
+      </Card>
     );
   }
 
@@ -566,9 +829,23 @@ export function FocusBlockRunner({
           className="flex items-center justify-between gap-3 rounded-2xl bg-[var(--success-soft)] px-4 py-3 text-xs sm:text-sm font-medium text-[var(--success)]"
         >
           <span>Tempo do bloco atingido — conclua este item ou finalize quando quiser.</span>
-          <Button size="sm" variant="secondary" onClick={finishBlock}>
-            Finalizar bloco
+          <Button
+            size="sm"
+            variant="secondary"
+            disabled={savingAttempt || advancing || finishing}
+            onClick={finishBlock}
+          >
+            {finishing ? "Finalizando..." : "Finalizar bloco"}
           </Button>
+        </div>
+      ) : null}
+
+      {actionError && stage !== "questions" ? (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+        >
+          {actionError}
         </div>
       ) : null}
 
@@ -591,7 +868,12 @@ export function FocusBlockRunner({
               </p>
             </div>
           </div>
-          <Button size="lg" className="w-full" onClick={handleNextTheory}>
+          <Button
+            size="lg"
+            className="w-full"
+            disabled={advancing || finishing || savingAttempt}
+            onClick={handleNextTheory}
+          >
             {stageIndex + 1 < theoryCards.length ? "Próximo cartão" : "Ir para questões"}
             <ArrowRight className="size-4.5" aria-hidden="true" />
           </Button>
@@ -614,16 +896,16 @@ export function FocusBlockRunner({
 
           <div className="flex flex-col gap-2.5">
             {currentQuestionEntry.question.options.map((opt, idx) => {
-              const isSelected = selectedOption === idx;
+              const isSelected = effectiveSelectedOption === idx;
               const isCorrectOption = idx === currentQuestionEntry.question.correctIndex;
               let toneClass =
                 "border-[var(--border)] bg-[var(--surface)] text-[var(--ink)] hover:border-[var(--accent-bright)]";
-              if (!answered && isSelected) {
+              if ((!isQuestionAnswered || savingAttempt) && isSelected) {
                 toneClass =
                   "border-[var(--accent-bright)] bg-[var(--accent-soft)] text-[var(--ink)] ring-1 ring-[var(--accent-bright)]";
-              } else if (answered && isCorrectOption) {
+              } else if (isQuestionAnswered && !savingAttempt && isCorrectOption) {
                 toneClass = "border-[var(--success)] bg-[var(--success-soft)] text-[var(--ink)]";
-              } else if (answered && isSelected && !isCorrectOption) {
+              } else if (isQuestionAnswered && !savingAttempt && isSelected && !isCorrectOption) {
                 toneClass = "border-[var(--danger)] bg-[var(--danger-soft)] text-[var(--ink)]";
               }
 
@@ -631,8 +913,13 @@ export function FocusBlockRunner({
                 <button
                   key={idx}
                   type="button"
-                  disabled={answered}
-                  onClick={() => setSelectedOption(idx)}
+                  disabled={isQuestionAnswered || savingAttempt || advancing || finishing}
+                  aria-pressed={isSelected}
+                  onClick={() => {
+                    if (!isQuestionAnswered && !savingAttempt && !advancing && !finishing) {
+                      setSelectedOption(idx);
+                    }
+                  }}
                   className={cn(
                     "pressable flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left text-sm leading-relaxed cursor-pointer disabled:cursor-default",
                     toneClass
@@ -647,26 +934,36 @@ export function FocusBlockRunner({
             })}
           </div>
 
-          {!answered ? (
+          {actionError ? (
+            <div
+              role="alert"
+              className="rounded-2xl border border-[var(--danger)] bg-[var(--danger-soft)] px-4 py-3 text-sm font-medium text-[var(--danger)]"
+            >
+              {actionError}
+            </div>
+          ) : null}
+
+          {!isQuestionAnswered || savingAttempt ? (
             <Button
               size="lg"
               className="w-full"
-              disabled={selectedOption === null}
+              disabled={selectedOption === null || savingAttempt || advancing || finishing}
+              aria-busy={savingAttempt}
               onClick={handleConfirmQuestion}
             >
-              Confirmar resposta
+              {savingAttempt ? "Salvando resposta..." : "Confirmar resposta"}
             </Button>
           ) : (
             <div className="flex flex-col gap-4 pt-2 border-t border-[var(--border)]">
               <div className="flex items-start gap-2.5">
-                {selectedOption === currentQuestionEntry.question.correctIndex ? (
+                {effectiveSelectedOption === currentQuestionEntry.question.correctIndex ? (
                   <CheckCircle2 className="size-5 shrink-0 text-[var(--success)] mt-0.5" aria-hidden="true" />
                 ) : (
                   <XCircle className="size-5 shrink-0 text-[var(--danger)] mt-0.5" aria-hidden="true" />
                 )}
                 <div className="flex flex-col gap-1">
                   <span className="text-sm font-bold text-[var(--ink)]">
-                    {selectedOption === currentQuestionEntry.question.correctIndex
+                    {effectiveSelectedOption === currentQuestionEntry.question.correctIndex
                       ? "Acertou!"
                       : `Gabarito: letra ${OPTION_LETTERS[currentQuestionEntry.question.correctIndex]}`}
                   </span>
@@ -679,7 +976,11 @@ export function FocusBlockRunner({
               {/* Contextual 1-click AI Error Unblocker */}
               <div className="rounded-2xl bg-[var(--surface-muted)] p-3.5 flex flex-col gap-2.5">
                 {aiAvailable ? (
-                  !aiExplanation ? (
+                  !remoteAiAllowed ? (
+                    <p className="text-xs text-[var(--ink-muted)]">
+                      Destravar erro com IA indisponível no modo offline ou sem confirmação online (o gabarito comentado acima segue completo).
+                    </p>
+                  ) : !aiExplanation ? (
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-xs text-[var(--ink-muted)]">
                         Ficou em dúvida nesta alternativa?
@@ -716,12 +1017,23 @@ export function FocusBlockRunner({
                   </p>
                 )}
                 {aiExplainError ? (
-                  <p className="text-xs text-[var(--danger)]">{aiExplainError}</p>
+                  <p role="alert" className="text-xs text-[var(--danger)]">{aiExplainError}</p>
                 ) : null}
               </div>
 
-              <Button size="lg" className="w-full" onClick={handleNextQuestion}>
-                {stageIndex + 1 < questions.length ? "Próxima questão" : "Ir para revisão"}
+              <Button
+                size="lg"
+                className="w-full"
+                disabled={savingAttempt || advancing || finishing}
+                onClick={handleNextQuestion}
+              >
+                {stageIndex + 1 < questions.length
+                  ? "Próxima questão"
+                  : flashcards.length > 0
+                    ? "Ir para revisão"
+                    : finishing
+                      ? "Finalizando..."
+                      : "Finalizar bloco"}
                 <ArrowRight className="size-4.5" aria-hidden="true" />
               </Button>
             </div>
@@ -758,13 +1070,28 @@ export function FocusBlockRunner({
             </Button>
           ) : (
             <div className="grid grid-cols-3 gap-2.5">
-              <Button variant="danger" size="md" onClick={() => handleRateFlashcard("again")}>
+              <Button
+                variant="danger"
+                size="md"
+                disabled={advancing || finishing}
+                onClick={() => handleRateFlashcard("again")}
+              >
                 Rever logo
               </Button>
-              <Button variant="secondary" size="md" onClick={() => handleRateFlashcard("hard")}>
+              <Button
+                variant="secondary"
+                size="md"
+                disabled={advancing || finishing}
+                onClick={() => handleRateFlashcard("hard")}
+              >
                 Foi difícil
               </Button>
-              <Button variant="primary" size="md" onClick={() => handleRateFlashcard("easy")}>
+              <Button
+                variant="primary"
+                size="md"
+                disabled={advancing || finishing}
+                onClick={() => handleRateFlashcard("easy")}
+              >
                 Dominei
               </Button>
             </div>

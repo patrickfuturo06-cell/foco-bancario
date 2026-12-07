@@ -3,6 +3,7 @@
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ReviewQueueView } from "@/components/ReviewQueueView";
+import { formatGoalDuration } from "@/domain/study-engine";
 
 export default function RevisaoPage() {
   const {
@@ -18,7 +19,10 @@ export default function RevisaoPage() {
     catalog.tracks.find((t) => t.id === settings.activeTrackId) ?? catalog.tracks[0];
 
   return (
-    <AppShell dueCount={dueReviews.length}>
+    <AppShell
+      dueCount={dueReviews.length}
+      goalLabel={formatGoalDuration(settings.dailyGoalMinutes)}
+    >
       <ReviewQueueView
         dueItems={dueReviews}
         modules={catalog.modules}

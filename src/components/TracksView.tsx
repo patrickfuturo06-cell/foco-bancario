@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Dialog, ProgressBar, cn } from "@/components/ui/primitives";
 import { calculateSubjectMastery } from "@/domain/study-engine";
@@ -22,8 +22,16 @@ interface TracksViewProps {
   reviews: ReviewItem[];
   sessions: StudySession[];
   aiAvailable: boolean;
+  remoteAiAllowed?: boolean;
+  supabaseConfigured?: boolean;
+  scopeEpoch?: number;
+  scopeKey?: string;
+  scopeSignal?: AbortSignal;
+  isScopeActive?: (epoch: number) => boolean;
+  getAccessToken?: () => Promise<string | null>;
   onSelectTrack: (trackId: string) => Promise<void>;
   onStartModule: (moduleId: string, subjectId: string) => Promise<void>;
+  unavailableModuleId?: string | null;
   onCreateTrack: (input: { name: string; description: string; subjects: Subject[] }) => Promise<void>;
   onDeleteTrack: (trackId: string) => Promise<void>;
   onGenerateModule: (input: {
@@ -38,7 +46,14 @@ interface TracksViewProps {
 
 const COLOR_ROTATION: SubjectColorToken[] = ["orange", "amber", "emerald", "sky", "violet", "stone"];
 
-export function TracksView({
+export function TracksView(props: TracksViewProps) {
+  const instanceKey =
+    props.scopeKey ??
+    (props.scopeEpoch !== undefined ? `epoch:${props.scopeEpoch}` : "default");
+  return <TracksViewInner key={instanceKey} {...props} />;
+}
+
+function TracksViewInner({
   tracks,
   activeTrackId,
   modules,
@@ -46,8 +61,15 @@ export function TracksView({
   reviews,
   sessions,
   aiAvailable,
+  remoteAiAllowed = true,
+  supabaseConfigured = false,
+  scopeEpoch,
+  scopeSignal,
+  isScopeActive,
+  getAccessToken,
   onSelectTrack,
   onStartModule,
+  unavailableModuleId,
   onCreateTrack,
   onDeleteTrack,
   onGenerateModule,
@@ -70,6 +92,16 @@ export function TracksView({
   const [genTopic, setGenTopic] = useState("");
   const [genLoading, setGenLoading] = useState(false);
   const [genError, setGenError] = useState<string | null>(null);
+  const mountedRef = useRef(true);
+  const generateControllerRef = useRef<AbortController | null>(null);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+      generateControllerRef.current?.abort();
+    };
+  }, []);
 
   const completedModuleIds = new Set(
     sessions.filter((s) => s.status === "completed" && s.moduleId).map((s) => s.moduleId as string)
@@ -104,9 +136,33 @@ export function TracksView({
   const handleGenerateSubmit = async (e: FormEvent) => {
     e.preventDefault();
     if (!genTopic.trim() || genLoading) return;
+    const originEpoch = scopeEpoch;
+    const originSignal = scopeSignal;
+    const isStillActive = () => {
+      if (!mountedRef.current) return false;
+      if (originSignal?.aborted) return false;
+      if (originEpoch !== undefined && isScopeActive && !isScopeActive(originEpoch)) return false;
+      return true;
+    };
+    if (!remoteAiAllowed || !isStillActive()) {
+      setGenError("Modo offline ou sessão somente local: confirme sua conta online para gerar módulos com IA.");
+      return;
+    }
     const subject =
       activeTrack.subjects.find((s) => s.id === genSubjectId) ?? activeTrack.subjects[0];
     if (!subject) return;
+
+    const reqController = new AbortController();
+    generateControllerRef.current?.abort();
+    generateControllerRef.current = reqController;
+    const onScopeAbort = () => reqController.abort();
+    if (originSignal) {
+      if (originSignal.aborted) {
+        reqController.abort();
+        return;
+      }
+      originSignal.addEventListener("abort", onScopeAbort, { once: true });
+    }
 
     setGenLoading(true);
     setGenError(null);
@@ -114,20 +170,43 @@ export function TracksView({
       (m) => m.trackId === activeTrack.id && m.subjectId === subject.id
     ).length;
 
-    const res = await onGenerateModule({
-      trackId: activeTrack.id,
-      subjectId: subject.id,
-      subjectName: subject.name,
-      topic: genTopic.trim(),
-      order: existingCount + 1,
-    });
-    setGenLoading(false);
-    if (!res.ok) {
-      setGenError(res.error ?? "Não foi possível gerar o módulo.");
-      return;
+    try {
+      if (getAccessToken) {
+        const token = await getAccessToken();
+        if (reqController.signal.aborted || !isStillActive()) {
+          return;
+        }
+        if (supabaseConfigured && !token) {
+          setGenError("Sessão ausente ou expirada. Entre novamente para usar a IA.");
+          return;
+        }
+      }
+
+      const res = await onGenerateModule({
+        trackId: activeTrack.id,
+        subjectId: subject.id,
+        subjectName: subject.name,
+        topic: genTopic.trim(),
+        order: existingCount + 1,
+      });
+      if (reqController.signal.aborted || !isStillActive()) {
+        return;
+      }
+      if (!res.ok) {
+        setGenError(res.error ?? "Não foi possível gerar o módulo.");
+        return;
+      }
+      setGenTopic("");
+      setGenOpen(false);
+    } finally {
+      originSignal?.removeEventListener("abort", onScopeAbort);
+      if (generateControllerRef.current === reqController) {
+        generateControllerRef.current = null;
+      }
+      if (mountedRef.current) {
+        setGenLoading(false);
+      }
     }
-    setGenTopic("");
-    setGenOpen(false);
   };
 
   return (
@@ -270,6 +349,11 @@ export function TracksView({
                               {mod.theoryCards.length} cartões · {mod.questions.length} questões ·{" "}
                               {mod.flashcards.length} flashcards
                             </span>
+                            {unavailableModuleId === mod.id ? (
+                              <p role="status" className="text-xs text-[var(--ink-muted)]">
+                                Sem material para iniciar este módulo.
+                              </p>
+                            ) : null}
                           </div>
 
                           <div className="flex items-center gap-1.5 shrink-0">
@@ -358,6 +442,10 @@ export function TracksView({
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
               IA não configurada neste servidor (defina GEMINI_API_KEY para gerar módulos sob demanda).
             </p>
+          ) : !remoteAiAllowed ? (
+            <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
+              Modo offline ou sessão somente local: confirme sua conta online para gerar módulos com IA.
+            </p>
           ) : null}
           <div className="flex flex-col gap-1.5">
             <label htmlFor="gen-subject" className="text-xs font-bold text-[var(--ink)]">
@@ -390,11 +478,11 @@ export function TracksView({
             />
           </div>
           {genError ? (
-            <p className="rounded-2xl bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
+            <p role="alert" className="rounded-2xl bg-[var(--danger-soft)] px-3.5 py-2.5 text-xs text-[var(--danger)]">
               {genError}
             </p>
           ) : null}
-          <Button type="submit" size="lg" className="w-full" disabled={!aiAvailable || genLoading}>
+          <Button type="submit" size="lg" className="w-full" disabled={!aiAvailable || !remoteAiAllowed || genLoading}>
             <Sparkles className="size-4" aria-hidden="true" />
             {genLoading ? "Gerando módulo (teoria + 5 questões + 4 cards)..." : "Gerar e salvar módulo"}
           </Button>

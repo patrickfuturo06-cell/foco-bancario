@@ -3,6 +3,7 @@
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
 import { ProgressView } from "@/components/ProgressView";
+import { formatGoalDuration } from "@/domain/study-engine";
 
 export default function ProgressoPage() {
   const {
@@ -15,6 +16,8 @@ export default function ProgressoPage() {
     sessions,
     supabaseConfigured,
     user,
+    accountConfirmed,
+    authNotice,
     syncStatus,
     hasGuestData,
     updateSettings,
@@ -28,7 +31,10 @@ export default function ProgressoPage() {
     catalog.tracks.find((t) => t.id === settings.activeTrackId) ?? catalog.tracks[0];
 
   return (
-    <AppShell dueCount={dueReviews.length}>
+    <AppShell
+      dueCount={dueReviews.length}
+      goalLabel={formatGoalDuration(dailyStats.goalMinutes)}
+    >
       <ProgressView
         stats={dailyStats}
         settings={settings}
@@ -39,6 +45,8 @@ export default function ProgressoPage() {
         sessions={sessions}
         supabaseConfigured={supabaseConfigured}
         user={user}
+        accountConfirmed={accountConfirmed}
+        authNotice={authNotice}
         syncStatus={syncStatus}
         hasGuestData={hasGuestData}
         onUpdateSettings={updateSettings}

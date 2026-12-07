@@ -19,11 +19,15 @@ import type {
   SyncableTable,
   UserSettings,
 } from "@/domain/types";
-import type { LocalStore } from "@/storage/local-store";
+import { parseTimestampNs, type LocalStore } from "@/storage/local-store";
 
 export interface CloudSyncTransport {
   upsertRows(table: SyncableTable, rows: Record<string, unknown>[]): Promise<void>;
   pullSince(table: SyncableTable, userId: string, cursorIso: string | null): Promise<Record<string, unknown>[]>;
+}
+
+export interface SupabaseSyncTransportOptions {
+  pageSize?: number;
 }
 
 export interface SyncResult {
@@ -66,6 +70,19 @@ const CONFLICT_KEY: Record<SyncableTable, string> = {
   review_items: "user_id,id",
   solved_questions: "id",
 };
+
+const TIE_BREAKER_COLUMN: Record<SyncableTable, string> = {
+  user_settings: "user_id",
+  custom_tracks: "id",
+  custom_modules: "id",
+  study_sessions: "id",
+  study_time_slices: "id",
+  question_attempts: "id",
+  review_items: "id",
+  solved_questions: "id",
+};
+
+const DEFAULT_PULL_PAGE_SIZE = 500;
 
 function toCloudRow(table: SyncableTable, payload: Record<string, unknown>, userId: string): Record<string, unknown> {
   switch (table) {
@@ -335,7 +352,15 @@ async function applyPulledRow(
   }
 }
 
-export function createSupabaseSyncTransport(client: SupabaseClient): CloudSyncTransport {
+export function createSupabaseSyncTransport(
+  client: SupabaseClient,
+  options?: SupabaseSyncTransportOptions
+): CloudSyncTransport {
+  const pageSize = Math.max(
+    1,
+    Math.min(1000, Math.floor(options?.pageSize ?? DEFAULT_PULL_PAGE_SIZE))
+  );
+
   return {
     async upsertRows(table, rows) {
       if (rows.length === 0) return;
@@ -347,23 +372,102 @@ export function createSupabaseSyncTransport(client: SupabaseClient): CloudSyncTr
       }
     },
     async pullSince(table, userId, cursorIso) {
-      let query = client
-        .from(table)
-        .select("*")
-        .eq("user_id", userId)
-        .order("synced_at", { ascending: true });
-      if (cursorIso) {
-        query = query.gt("synced_at", cursorIso);
+      const tieBreaker = TIE_BREAKER_COLUMN[table];
+      const collected: Record<string, unknown>[] = [];
+      const indexByKey = new Map<string, number>();
+
+      const baseFilter = () => client.from(table).select("*").eq("user_id", userId);
+      type FilterQuery = ReturnType<typeof baseFilter>;
+
+      const executeOrderedPage = async (query: FilterQuery): Promise<Record<string, unknown>[]> => {
+        const { data, error } = await query
+          .order("synced_at", { ascending: true })
+          .order(tieBreaker, { ascending: true })
+          .limit(pageSize);
+        if (error) {
+          throw new Error(`Sync pull failed (${table}): ${error.message}`);
+        }
+        return (data as Record<string, unknown>[]) ?? [];
+      };
+
+      const appendPage = (page: Record<string, unknown>[]) => {
+        for (const row of page) {
+          const rawKey = row[tieBreaker];
+          const rowKey =
+            rawKey !== undefined && rawKey !== null ? String(rawKey) : `idx:${collected.length}`;
+          const existingIdx = indexByKey.get(rowKey);
+          if (existingIdx !== undefined) {
+            collected[existingIdx] = row;
+          } else {
+            indexByKey.set(rowKey, collected.length);
+            collected.push(row);
+          }
+        }
+      };
+
+      // Releitura inclusiva (.gte) da marca persistida no início do pull para capturar empates no limite.
+      let page = await executeOrderedPage(
+        cursorIso ? baseFilter().gte("synced_at", cursorIso) : baseFilter()
+      );
+      if (page.length === 0) {
+        return collected;
       }
-      const { data, error } = await query;
-      if (error) {
-        throw new Error(`Sync pull failed (${table}): ${error.message}`);
+      appendPage(page);
+
+      // Avança por posição ordenada (synced_at, tieBreaker) até esgotar os resultados,
+      // sem depender de offset nem encerrar cedo se o servidor impuser teto abaixo de pageSize.
+      while (page.length > 0) {
+        const tail = page[page.length - 1];
+        const lastTsRaw = tail.synced_at ?? tail[CURSOR_COLUMN[table]];
+        const lastKeyRaw = tail[tieBreaker];
+        if (!lastTsRaw || lastKeyRaw === undefined || lastKeyRaw === null) {
+          break;
+        }
+        const lastTs = String(lastTsRaw);
+        let lastKey = String(lastKeyRaw);
+
+        // Primeiro drena o restante do mesmo instante usando filtros parametrizados (.eq/.gt),
+        // evitando interpolar IDs textuais livres em filtro .or() textual.
+        while (true) {
+          const sameTsPage = await executeOrderedPage(
+            baseFilter().eq("synced_at", lastTs).gt(tieBreaker, lastKey)
+          );
+          if (sameTsPage.length === 0) {
+            break;
+          }
+          appendPage(sameTsPage);
+          const nextKeyRaw = sameTsPage[sameTsPage.length - 1][tieBreaker];
+          if (nextKeyRaw === undefined || nextKeyRaw === null || String(nextKeyRaw) === lastKey) {
+            break;
+          }
+          lastKey = String(nextKeyRaw);
+        }
+
+        // Em seguida busca linhas com synced_at estritamente posterior ao último instante lido.
+        const nextPage = await executeOrderedPage(baseFilter().gt("synced_at", lastTs));
+        if (nextPage.length === 0) {
+          break;
+        }
+        appendPage(nextPage);
+        page = nextPage;
       }
-      return (data as Record<string, unknown>[]) ?? [];
+
+      return collected;
     },
   };
 }
 
+/**
+ * Sincroniza mutações locais (outbox) e alterações remotas com cursor isolado por tabela
+ * e paginação por posição ordenada `(synced_at, chave)` no Supabase.
+ *
+ * Limite remanescente documentado:
+ * como o trigger `set_synced_at()` do PostgreSQL usa `now()` (início da transação),
+ * commits que venham a se tornar visíveis com `synced_at` estritamente abaixo da marca
+ * já avançada/persistida para a própria tabela (ex.: transação longa iniciada antes que
+ * comita após outro registro mais novo) não são alcançados sem uma sequência monotônica
+ * de commit no servidor.
+ */
 export async function syncWithCloud(
   store: LocalStore,
   transport: CloudSyncTransport,
@@ -382,33 +486,45 @@ export async function syncWithCloud(
       pushed += matching.length;
     }
 
-    const cursor = await store.getSyncCursor();
+    const legacyCursor = await store.getSyncCursor();
+    const tableCursors = await store.getSyncCursors();
     let pulled = 0;
-    let maxTimestamp = cursor;
-    let maxTimeMs = cursor ? Date.parse(cursor) : -Infinity;
 
     for (const table of PUSH_ORDER) {
-      const rows = await transport.pullSince(table, userId, cursor);
+      const hasTableCursor = Object.prototype.hasOwnProperty.call(tableCursors, table);
+      // Contas com apenas o cursor global legado ainda não possuem entrada em `tableCursors`;
+      // cada tabela reconcilia a partir de `null` preservando histórico local e outbox.
+      const tableCursor = hasTableCursor ? (tableCursors[table] ?? null) : null;
+      const rows = await transport.pullSince(table, userId, tableCursor);
       const fallbackCol = CURSOR_COLUMN[table];
+
+      let maxTimestamp: string | null = tableCursor;
+      let maxTimeNs: bigint | null = tableCursor ? parseTimestampNs(tableCursor) : null;
+
       for (const row of rows) {
         await applyPulledRow(store, table, row);
         pulled += 1;
         const tsRaw = row.synced_at ?? row[fallbackCol];
         if (tsRaw) {
           const ts = String(tsRaw);
-          const ms = Date.parse(ts);
-          if (!Number.isNaN(ms) && ms > maxTimeMs) {
-            maxTimeMs = ms;
+          const tsNs = parseTimestampNs(ts);
+          if (tsNs !== null && (maxTimeNs === null || tsNs > maxTimeNs)) {
+            maxTimeNs = tsNs;
             maxTimestamp = ts;
           }
         }
       }
+
+      if (!hasTableCursor || maxTimestamp !== tableCursor) {
+        await store.setTableSyncCursor(table, maxTimestamp);
+      }
+    }
+
+    if (legacyCursor !== null) {
+      await store.clearLegacySyncCursor();
     }
 
     const syncedAt = new Date().toISOString();
-    if (maxTimestamp) {
-      await store.setSyncCursor(maxTimestamp);
-    }
     return { ok: true, pushed, pulled, syncedAt };
   } catch (err) {
     return {
