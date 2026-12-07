@@ -1,0 +1,110 @@
+@import "tailwindcss";
+
+:root {
+  --bg: #faf8f4;
+  --surface: #ffffff;
+  --surface-muted: #f3f0ea;
+  --border: #eae4da;
+  --ink: #171513;
+  --ink-muted: #5f5951;
+  --accent: #e5580c;
+  --accent-hover: #cc4c07;
+  --accent-bright: #f97316;
+  --accent-soft: #fff2e6;
+  --accent-ink: #b84208;
+  --success: #15803d;
+  --success-soft: #ecfdf3;
+  --danger: #dc2626;
+  --danger-soft: #fef2f2;
+  --shadow-card: 0 2px 14px -4px rgba(23, 21, 19, 0.06), 0 1px 2px rgba(23, 21, 19, 0.03);
+  --shadow-fab: 0 10px 24px -4px rgba(229, 88, 12, 0.42);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+html.dark {
+  --bg: #141311;
+  --surface: #1e1c19;
+  --surface-muted: #282521;
+  --border: #332f2a;
+  --ink: #f5f2ec;
+  --ink-muted: #b0a89d;
+  --accent: #ea580c;
+  --accent-hover: #f97316;
+  --accent-bright: #fb923c;
+  --accent-soft: rgba(249, 115, 22, 0.16);
+  --accent-ink: #fdba74;
+  --success: #22c55e;
+  --success-soft: rgba(34, 197, 94, 0.14);
+  --danger: #f87171;
+  --danger-soft: rgba(248, 113, 113, 0.14);
+  --shadow-card: 0 4px 18px -6px rgba(0, 0, 0, 0.45);
+  --shadow-fab: 0 10px 24px -4px rgba(234, 88, 12, 0.5);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  min-height: 100%;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+
+body {
+  background-image: radial-gradient(
+    75% 32% at 50% 0%,
+    rgba(249, 115, 22, 0.085) 0%,
+    rgba(249, 115, 22, 0) 100%
+  );
+  background-repeat: no-repeat;
+}
+
+.font-mono-num {
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+.pressable {
+  transition:
+    transform 150ms var(--ease-out),
+    box-shadow 180ms var(--ease-out);
+}
+
+.pressable:active:not(:disabled) {
+  transform: scale(0.97);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .hover-lift:hover {
+    transform: translateY(-1px);
+  }
+}
+
+.surface-card {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-card);
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-bright);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
