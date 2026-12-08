@@ -104,9 +104,9 @@ export function AppShell({
         </div>
 
         {syncLabel ? (
-          <div className="rounded-2xl bg-[var(--surface-muted)] px-3.5 py-2.5 text-xs text-[var(--ink-muted)]">
+          <Link href="/progresso#conta" className="rounded-2xl bg-[var(--surface-muted)] px-3.5 py-2.5 text-xs text-[var(--ink-muted)]">
             {syncLabel}
-          </div>
+          </Link>
         ) : null}
       </aside>
 

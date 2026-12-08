@@ -42,4 +42,17 @@ describe("AppShell (navegação enxuta e ocultação no Modo Foco)", () => {
 
     expect(screen.getByText("Cesgranrio · 1h30/dia")).toBeInTheDocument();
   });
+
+  it("transforma o rótulo de sincronização da barra lateral em link para a conta", () => {
+    render(
+      <AppShell focusMode={false} syncLabel="Sincronizado às 10h">
+        <div>Rota secundária</div>
+      </AppShell>
+    );
+
+    expect(screen.getByRole("link", { name: /sincronizado às 10h/i })).toHaveAttribute(
+      "href",
+      "/progresso#conta"
+    );
+  });
 });

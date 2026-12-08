@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -14,7 +15,7 @@ import {
 } from "lucide-react";
 import { Badge, Button, Card, ProgressBar } from "@/components/ui/primitives";
 import type { SolvedQuestion, SolvedQuestionResponse, Subject } from "@/domain/types";
-import { compressQuestionImage } from "@/storage/image-compress";
+import { compressQuestionImage, type CompressedImageResult } from "@/storage/image-compress";
 
 interface QuestionScannerViewProps {
   subjects: Subject[];
@@ -76,11 +77,26 @@ function QuestionScannerViewInner({
   const [subjectId, setSubjectId] = useState<string>(subjects[0]?.id ?? "matematica-financeira");
   const [text, setText] = useState<string>("");
   const [notes, setNotes] = useState<string>("");
-  const [imageBlob, setImageBlob] = useState<Blob | null>(null);
-  const [imageMime, setImageMime] = useState<string>("image/jpeg");
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [imageInfo, setImageInfo] = useState<string | null>(null);
+  const textRevision = useRef(0);
+  const notesRevision = useRef(0);
+  const [attachment, setAttachment] = useState<{
+    image: CompressedImageResult;
+    rejection?: string;
+  } | null>(null);
+  const image = attachment?.image;
+  const imageUnavailable = attachment?.rejection !== undefined;
+  const photoSelectionRef = useRef(0);
   const [compressing, setCompressing] = useState(false);
+
+  // A entrada na conta não depende da IA: um visitante sem sessão precisa dela mesmo sem OpenRouter.
+  const accountLink = supabaseConfigured && !remoteAiAllowed ? (
+    <Link
+      href="/progresso#conta"
+      className="mt-1 inline-flex w-fit min-h-9 items-center rounded-full border border-[var(--accent-bright)] px-4 text-xs font-bold text-[var(--accent-ink)] hover:bg-[var(--accent-soft)]"
+    >
+      Entrar na conta
+    </Link>
+  ) : null;
 
   const speechSupported = useSyncExternalStore(
     () => () => {},
@@ -107,6 +123,7 @@ function QuestionScannerViewInner({
   const [submitting, setSubmitting] = useState(false);
   const [progressValue, setProgressValue] = useState(0);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const formError = errorMsg ?? attachment?.rejection;
   const [latestResult, setLatestResult] = useState<{
     solved: SolvedQuestion;
     suggestedFlashcard: { front: string; back: string };
@@ -114,18 +131,19 @@ function QuestionScannerViewInner({
   const [savingFlashcard, setSavingFlashcard] = useState(false);
 
   const processSelectedFile = async (file: File) => {
+    const selection = ++photoSelectionRef.current;
+    const isCurrentSelection = () => mountedRef.current && selection === photoSelectionRef.current;
     setErrorMsg(null);
     setCompressing(true);
     try {
       const compressed = await compressQuestionImage(file);
-      setImageBlob(compressed.blob);
-      setImageMime(compressed.mimeType);
-      setPreviewUrl(compressed.previewDataUrl);
-      setImageInfo(`${compressed.width}×${compressed.height} · ${Math.round(compressed.blob.size / 1024)} KB`);
+      if (isCurrentSelection()) setAttachment({ image: compressed });
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Não foi possível preparar a imagem.");
+      if (isCurrentSelection()) {
+        setErrorMsg(err instanceof Error ? err.message : "Não foi possível preparar a imagem.");
+      }
     } finally {
-      setCompressing(false);
+      if (isCurrentSelection()) setCompressing(false);
     }
   };
 
@@ -158,9 +176,9 @@ function QuestionScannerViewInner({
   };
 
   const clearImage = () => {
-    setImageBlob(null);
-    setPreviewUrl(null);
-    setImageInfo(null);
+    photoSelectionRef.current += 1;
+    setCompressing(false);
+    setAttachment(null);
   };
 
   const toggleVoice = () => {
@@ -178,6 +196,7 @@ function QuestionScannerViewInner({
     rec.onresult = (event) => {
       const transcript = event.results[0]?.[0]?.transcript ?? "";
       if (transcript) {
+        textRevision.current += 1;
         setText((prev) => (prev ? `${prev} ${transcript}` : transcript));
       }
     };
@@ -188,10 +207,13 @@ function QuestionScannerViewInner({
     rec.start();
   };
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault();
-    if (!aiAvailable || submitting) return;
-    if (!text.trim() && !imageBlob) {
+  const handleSubmit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!aiAvailable || submitting || compressing) return;
+    const submittedImage = imageUnavailable ? undefined : image;
+    const submittedTextRevision = textRevision.current;
+    const submittedNotesRevision = notesRevision.current;
+    if (!text.trim() && !submittedImage) {
       setErrorMsg("Envie uma foto/print da questão ou digite sua dúvida.");
       return;
     }
@@ -235,8 +257,8 @@ function QuestionScannerViewInner({
       formData.append("subjectName", subjectName);
       if (text.trim()) formData.append("text", text.trim());
       if (notes.trim()) formData.append("notes", notes.trim());
-      if (imageBlob) {
-        formData.append("image", new File([imageBlob], "questao.jpg", { type: imageMime }));
+      if (submittedImage) {
+        formData.append("image", new File([submittedImage.blob], "questao.jpg", { type: submittedImage.mimeType }));
       }
 
       const token = getAccessToken ? await getAccessToken() : null;
@@ -263,7 +285,14 @@ function QuestionScannerViewInner({
         return;
       }
       if (!res.ok) {
-        setErrorMsg(payload.message ?? "Não foi possível resolver a questão.");
+        if (submittedImage && payload.code === "AI_IMAGE_UNAVAILABLE") {
+          const rejection = payload.message ?? "A IA não conseguiu receber a foto. Digite o enunciado para resolver só com texto.";
+          setAttachment((current) =>
+            current?.image === submittedImage ? { image: submittedImage, rejection } : current
+          );
+        } else {
+          setErrorMsg(payload.message ?? "Não foi possível resolver a questão.");
+        }
         return;
       }
 
@@ -280,7 +309,7 @@ function QuestionScannerViewInner({
         steps: data.steps,
         trapOrRule: data.trapOrRule,
         savedAsFlashcard: false,
-        localThumbnailDataUrl: previewUrl,
+        localThumbnailDataUrl: submittedImage?.previewDataUrl ?? null,
         createdAt: nowIso,
         updatedAt: nowIso,
         deletedAt: null,
@@ -292,9 +321,9 @@ function QuestionScannerViewInner({
         return;
       }
       setLatestResult({ solved, suggestedFlashcard: data.suggestedFlashcard });
-      setText("");
-      setNotes("");
-      clearImage();
+      if (textRevision.current === submittedTextRevision) setText("");
+      if (notesRevision.current === submittedNotesRevision) setNotes("");
+      setAttachment((current) => current?.image === image ? null : current);
     } catch (err) {
       if (
         reqController.signal.aborted ||
@@ -359,8 +388,9 @@ function QuestionScannerViewInner({
           <div className="flex flex-col gap-1 text-sm">
             <strong className="text-[var(--ink)]">IA não configurada neste ambiente</strong>
             <p className="text-[var(--ink-muted)]">
-              Adicione <code className="font-mono-num">GEMINI_API_KEY</code> no servidor para ativar o Scanner de Questões. Enquanto isso, todos os blocos curados, questões e revisões continuam 100% funcionais.
+              Configure o OpenRouter no servidor para ativar o Scanner de Questões.
             </p>
+            {accountLink}
           </div>
         </Card>
       ) : !remoteAiAllowed ? (
@@ -371,6 +401,7 @@ function QuestionScannerViewInner({
             <p className="text-[var(--ink-muted)]">
               Entre e confirme sua conta online para enviar questões à IA. Seu histórico resolvido neste aparelho segue acessível abaixo.
             </p>
+            {accountLink}
           </div>
         </Card>
       ) : null}
@@ -380,7 +411,9 @@ function QuestionScannerViewInner({
         <Card className="flex flex-col gap-4">
           <div className="flex items-center justify-between gap-2">
             <span className="text-sm font-bold text-[var(--ink)]">Foto ou print da questão</span>
-            {imageInfo ? <Badge tone="accent">{imageInfo}</Badge> : null}
+            {image ? (
+              <Badge tone="accent">{image.width}×{image.height} · {Math.round(image.blob.size / 1024)} KB</Badge>
+            ) : null}
           </div>
 
           <input
@@ -393,11 +426,11 @@ function QuestionScannerViewInner({
             aria-label="Selecionar foto da questão"
           />
 
-          {previewUrl ? (
+          {image?.previewDataUrl ? (
             <div className="relative overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src={previewUrl}
+                src={image.previewDataUrl}
                 alt="Prévia da questão capturada"
                 className="max-h-64 w-full object-contain bg-black/5"
               />
@@ -434,7 +467,7 @@ function QuestionScannerViewInner({
           <div className="flex flex-col gap-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="scanner-text" className="text-sm font-bold text-[var(--ink)]">
-                Enunciado ou dúvida (opcional se enviou foto)
+                {imageUnavailable ? "Enunciado ou dúvida (obrigatório para resolver só com texto)" : "Enunciado ou dúvida (opcional se enviou foto)"}
               </label>
               {speechSupported ? (
                 <button
@@ -461,7 +494,10 @@ function QuestionScannerViewInner({
               id="scanner-text"
               rows={3}
               value={text}
-              onChange={(e) => setText(e.target.value)}
+              onChange={(e) => {
+                textRevision.current += 1;
+                setText(e.target.value);
+              }}
               placeholder="Cole o enunciado ou escreva sua dúvida aqui..."
               className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] px-4 py-3 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70 resize-y"
             />
@@ -495,7 +531,10 @@ function QuestionScannerViewInner({
                 id="scanner-notes"
                 type="text"
                 value={notes}
-                onChange={(e) => setNotes(e.target.value)}
+                onChange={(e) => {
+                  notesRevision.current += 1;
+                  setNotes(e.target.value);
+                }}
                 placeholder="Ex.: confundi taxa efetiva com nominal"
                 className="min-h-11 rounded-2xl border border-[var(--border)] bg-[var(--surface-muted)] px-3.5 text-sm text-[var(--ink)] placeholder:text-[var(--ink-muted)]/70"
               />
@@ -511,9 +550,9 @@ function QuestionScannerViewInner({
             </div>
           ) : null}
 
-          {errorMsg ? (
+          {formError ? (
             <p role="alert" className="rounded-2xl bg-[var(--danger-soft)] px-4 py-2.5 text-sm text-[var(--danger)]">
-              {errorMsg}
+              {formError}
             </p>
           ) : null}
 
@@ -521,10 +560,10 @@ function QuestionScannerViewInner({
             type="submit"
             size="lg"
             className="w-full"
-            disabled={!aiAvailable || !remoteAiAllowed || submitting || compressing}
+            disabled={!aiAvailable || !remoteAiAllowed || submitting || compressing || (imageUnavailable && !text.trim())}
           >
             <Sparkles className="size-4.5" aria-hidden="true" />
-            {submitting ? "Analisando..." : "Resolver passo a passo"}
+            {submitting ? "Analisando..." : imageUnavailable ? "Resolver só com texto" : "Resolver passo a passo"}
           </Button>
         </Card>
       </form>

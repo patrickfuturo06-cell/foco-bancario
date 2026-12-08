@@ -26,6 +26,12 @@ vi.mock("@/sync/supabase-client", () => ({
   createBrowserSupabaseClient: () => null,
 }));
 
+function todayAt(hour: number, minute: number): string {
+  const date = new Date();
+  date.setHours(hour, minute, 0, 0);
+  return date.toISOString();
+}
+
 function makeCompletedSession(id: string, trackId: string, subjectId: string, moduleId: string): StudySession {
   return {
     id,
@@ -39,9 +45,9 @@ function makeCompletedSession(id: string, trackId: string, subjectId: string, mo
     currentStage: "flashcards",
     stageIndex: 0,
     itemSnapshot: { theoryCardIds: [], questionIds: [], flashcardIds: [] },
-    startedAt: "2026-12-07T08:00:00.000Z",
-    completedAt: "2026-12-07T08:20:00.000Z",
-    updatedAt: "2026-12-07T08:20:00.000Z",
+    startedAt: todayAt(8, 0),
+    completedAt: todayAt(8, 20),
+    updatedAt: todayAt(8, 20),
   };
 }
 

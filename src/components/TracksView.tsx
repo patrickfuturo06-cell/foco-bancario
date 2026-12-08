@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Dialog, ProgressBar, cn } from "@/components/ui/primitives";
@@ -94,6 +95,16 @@ function TracksViewInner({
   const [genError, setGenError] = useState<string | null>(null);
   const mountedRef = useRef(true);
   const generateControllerRef = useRef<AbortController | null>(null);
+
+  // A entrada na conta não depende da IA: um visitante sem sessão precisa dela mesmo sem OpenRouter.
+  const accountLink = supabaseConfigured && !remoteAiAllowed ? (
+    <>
+      {" "}
+      <Link href="/progresso#conta" className="font-bold underline underline-offset-2">
+        Entrar na conta
+      </Link>
+    </>
+  ) : null;
 
   useEffect(() => {
     mountedRef.current = true;
@@ -440,11 +451,11 @@ function TracksViewInner({
         <form onSubmit={handleGenerateSubmit} className="flex flex-col gap-4">
           {!aiAvailable ? (
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
-              IA não configurada neste servidor (defina GEMINI_API_KEY para gerar módulos sob demanda).
+              Configure o OpenRouter no servidor para gerar módulos sob demanda.{accountLink}
             </p>
           ) : !remoteAiAllowed ? (
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
-              Modo offline ou sessão somente local: confirme sua conta online para gerar módulos com IA.
+              Modo offline ou sessão somente local: confirme sua conta online para gerar módulos com IA.{accountLink}
             </p>
           ) : null}
           <div className="flex flex-col gap-1.5">
