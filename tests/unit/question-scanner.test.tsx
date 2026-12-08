@@ -25,6 +25,82 @@ describe("QuestionScannerView (Scanner multimodal IA e fallback honesto)", () =>
     expect(screen.getByRole("button", { name: /resolver passo a passo/i })).toBeDisabled();
   });
 
+  it("oferece Entrar na conta no aviso offline quando o Supabase está configurado", () => {
+    render(
+      <QuestionScannerView
+        subjects={BANCARIO_COMERCIAL_TRACK.subjects}
+        aiAvailable={true}
+        remoteAiAllowed={false}
+        supabaseConfigured={true}
+        history={[]}
+        onSaveSolved={vi.fn()}
+        onSaveAsFlashcard={vi.fn()}
+        onDeleteSolved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/ia indisponível no modo offline ou somente local/i)).toBeInTheDocument();
+    const link = screen.getByRole("link", { name: /entrar na conta/i });
+    expect(link).toHaveAttribute("href", "/progresso#conta");
+  });
+
+  it("oculta Entrar na conta no aviso offline quando o Supabase não está configurado", () => {
+    render(
+      <QuestionScannerView
+        subjects={BANCARIO_COMERCIAL_TRACK.subjects}
+        aiAvailable={true}
+        remoteAiAllowed={false}
+        supabaseConfigured={false}
+        history={[]}
+        onSaveSolved={vi.fn()}
+        onSaveAsFlashcard={vi.fn()}
+        onDeleteSolved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/ia indisponível no modo offline ou somente local/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /entrar na conta/i })).not.toBeInTheDocument();
+  });
+
+  it("oferece Entrar na conta no aviso sem IA quando visitante e Supabase configurado", () => {
+    render(
+      <QuestionScannerView
+        subjects={BANCARIO_COMERCIAL_TRACK.subjects}
+        aiAvailable={false}
+        remoteAiAllowed={false}
+        supabaseConfigured={true}
+        history={[]}
+        onSaveSolved={vi.fn()}
+        onSaveAsFlashcard={vi.fn()}
+        onDeleteSolved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/ia não configurada neste ambiente/i)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /entrar na conta/i })).toHaveAttribute(
+      "href",
+      "/progresso#conta"
+    );
+  });
+
+  it("oculta Entrar na conta no aviso sem IA quando Supabase não está configurado", () => {
+    render(
+      <QuestionScannerView
+        subjects={BANCARIO_COMERCIAL_TRACK.subjects}
+        aiAvailable={false}
+        remoteAiAllowed={false}
+        supabaseConfigured={false}
+        history={[]}
+        onSaveSolved={vi.fn()}
+        onSaveAsFlashcard={vi.fn()}
+        onDeleteSolved={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText(/ia não configurada neste ambiente/i)).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /entrar na conta/i })).not.toBeInTheDocument();
+  });
+
   it("envia questão via multipart/form-data, mostra passo a passo e salva como flashcard", async () => {
     const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(
       new Response(

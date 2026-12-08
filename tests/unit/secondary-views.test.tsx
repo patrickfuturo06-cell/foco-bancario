@@ -54,6 +54,67 @@ describe("Telas secundárias (Trilhas, Revisão e Progresso)", () => {
     await waitFor(() => expect(onDeleteTrack).toHaveBeenCalledWith("custom-basa"));
   });
 
+  it.each([true, false])(
+    "TracksView mostra Entrar na conta na geração offline conforme Supabase (%s)",
+    async (supabaseConfigured) => {
+      render(
+        <TracksView
+          tracks={CURATED_TRACKS}
+          activeTrackId="bancario-comercial"
+          modules={CURATED_MODULES}
+          attempts={[]}
+          reviews={[]}
+          sessions={[]}
+          aiAvailable={true}
+          remoteAiAllowed={false}
+          supabaseConfigured={supabaseConfigured}
+          onSelectTrack={vi.fn()}
+          onStartModule={vi.fn()}
+          onCreateTrack={vi.fn()}
+          onDeleteTrack={vi.fn()}
+          onGenerateModule={vi.fn()}
+          onDeleteModule={vi.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /gerar módulo/i }));
+      const link = screen.queryByRole("link", { name: /entrar na conta/i });
+      if (supabaseConfigured) expect(link).toHaveAttribute("href", "/progresso#conta");
+      else expect(link).not.toBeInTheDocument();
+    }
+  );
+
+  it.each([true, false])(
+    "TracksView mantém Entrar na conta sem IA para visitante conforme Supabase (%s)",
+    async (supabaseConfigured) => {
+      render(
+        <TracksView
+          tracks={CURATED_TRACKS}
+          activeTrackId="bancario-comercial"
+          modules={CURATED_MODULES}
+          attempts={[]}
+          reviews={[]}
+          sessions={[]}
+          aiAvailable={false}
+          remoteAiAllowed={false}
+          supabaseConfigured={supabaseConfigured}
+          onSelectTrack={vi.fn()}
+          onStartModule={vi.fn()}
+          onCreateTrack={vi.fn()}
+          onDeleteTrack={vi.fn()}
+          onGenerateModule={vi.fn()}
+          onDeleteModule={vi.fn()}
+        />
+      );
+
+      fireEvent.click(screen.getByRole("button", { name: /gerar módulo/i }));
+      expect(screen.getByText(/configure o openrouter no servidor/i)).toBeInTheDocument();
+      const link = screen.queryByRole("link", { name: /entrar na conta/i });
+      if (supabaseConfigured) expect(link).toHaveAttribute("href", "/progresso#conta");
+      else expect(link).not.toBeInTheDocument();
+    }
+  );
+
   it("ReviewQueueView vira cartão, avalia SM-2 e permite excluir cartão do Scanner", async () => {
     const onRate = vi.fn().mockResolvedValue(undefined);
     const onDelete = vi.fn().mockResolvedValue(undefined);

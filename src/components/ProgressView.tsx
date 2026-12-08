@@ -284,7 +284,7 @@ export function ProgressView({
       </Card>
 
       {/* Personal Account & Sync (Login-only, zero public signup) */}
-      <Card className="flex flex-col gap-4">
+      <Card id="conta" className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             {user ? (
