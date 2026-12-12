@@ -1,8 +1,9 @@
+import { aiFailure, rejectOversizedText } from "@/server/ai-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { ExplainErrorRequestSchema } from "@/domain/types";
 import { authorizeAiRequest } from "@/server/auth-guard";
 import { checkAndConsumeAiQuota } from "@/server/ai-quota";
-import { explainErrorWithAi, isAiConfigured } from "@/server/gemini-provider";
+import { explainErrorWithAi, isAiConfigured } from "@/server/openrouter-provider";
 
 export const maxDuration = 20;
 
@@ -21,7 +22,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         code: "AI_NOT_CONFIGURED",
-        message: "A chave GEMINI_API_KEY ainda não foi configurada no servidor.",
+        message: "A IA ainda não foi configurada no servidor.",
       },
       { status: 503, headers: NO_STORE }
     );
@@ -45,39 +46,32 @@ export async function POST(request: NextRequest) {
     );
   }
 
+  const tooLarge = rejectOversizedText(parsed.data);
+  if (tooLarge) return tooLarge;
+
   const quota = await checkAndConsumeAiQuota({
     userId: auth.userId,
     mode: auth.mode,
     endpoint: "explain-error",
     supabase: auth.supabase,
   });
-  if (!quota.ok && quota.reason === "unavailable") {
-    return NextResponse.json(
-      { code: "AI_QUOTA_UNAVAILABLE", message: "Não foi possível verificar a cota de IA." },
-      { status: 503, headers: NO_STORE }
-    );
-  }
   if (!quota.ok) {
+    const unavailable = quota.reason === "unavailable";
     return NextResponse.json(
       {
-        code: "AI_QUOTA_EXCEEDED",
-        message: "Limite diário de uso de IA atingido.",
+        code: unavailable ? "AI_QUOTA_UNAVAILABLE" : "AI_QUOTA_EXCEEDED",
+        message: unavailable
+          ? "Não foi possível reservar uma tentativa de IA. Tente novamente em instantes."
+          : "Limite diário de uso de IA atingido.",
       },
-      { status: 429, headers: NO_STORE }
+      { status: unavailable ? 503 : 429, headers: NO_STORE }
     );
   }
 
   try {
-    const result = await explainErrorWithAi(parsed.data);
+    const result = await explainErrorWithAi(parsed.data, request.signal);
     return NextResponse.json(result, { status: 200, headers: NO_STORE });
   } catch (err) {
-    const isTimeout = err instanceof Error && err.message === "AI_TIMEOUT";
-    return NextResponse.json(
-      {
-        code: isTimeout ? "AI_TIMEOUT" : "AI_UPSTREAM_ERROR",
-        message: "Não foi possível gerar a explicação agora.",
-      },
-      { status: isTimeout ? 504 : 502, headers: NO_STORE }
-    );
+    return aiFailure(err, "Não foi possível gerar a explicação agora.");
   }
 }

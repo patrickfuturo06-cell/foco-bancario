@@ -1,8 +1,9 @@
+import { aiFailure, MAX_AI_TEXT_BYTES } from "@/server/ai-errors";
 import { NextRequest, NextResponse } from "next/server";
 import { TutorRequestSchema } from "@/domain/tutor";
 import { authorizeAiRequest } from "@/server/auth-guard";
 import { checkAndConsumeAiQuota } from "@/server/ai-quota";
-import { isAiConfigured, tutorWithAi } from "@/server/gemini-provider";
+import { isAiConfigured, tutorWithAi } from "@/server/openrouter-provider";
 
 export const maxDuration = 45;
 const headers = { "Cache-Control": "no-store, max-age=0" };
@@ -23,7 +24,7 @@ export async function POST(request: NextRequest) {
       const { done, value } = await reader.read();
       if (done) break;
       size += value.byteLength;
-      if (size > 100_000) {
+      if (size > MAX_AI_TEXT_BYTES) {
         await reader.cancel();
         return fail(413, "TOO_LARGE", "O texto é muito longo. Reduza o conteúdo.");
       }
@@ -43,9 +44,6 @@ export async function POST(request: NextRequest) {
   try {
     return NextResponse.json(await tutorWithAi(input.data, request.signal), { headers });
   } catch (error) {
-    if (error instanceof Error && error.message === "AI_TIMEOUT") {
-      return fail(504, "AI_TIMEOUT", "A resposta demorou demais. Tente um trecho menor.");
-    }
-    return fail(502, "AI_UPSTREAM_ERROR", "Resposta incompleta. Confira se o texto tem informações suficientes e tente novamente.");
+    return aiFailure(error, "Resposta incompleta. Confira se o texto tem informações suficientes e tente novamente.");
   }
 }

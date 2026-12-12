@@ -161,10 +161,10 @@ function Conversation({ mod, doc, page, track, title, content, visible }: {
         <button disabled={disabled || !historyReady} key={label} onClick={() => send(prompt)}>{label}</button>)}
       {errors.length > 0 && <button disabled={disabled || !historyReady} onClick={() => send("Explique meus erros recentes nesta aula.", true)}>Explicar meus erros ({errors.length})</button>}
     </div>}
-    <p role="status">{status || "Ao enviar, o Gemini recebe a pergunta, o material selecionado e até quatro trocas anteriores. Confira as respostas. As últimas 30 trocas ficam neste navegador, separadas por aula ou página."}</p>
+    <p role="status">{status || "Ao enviar, o OpenRouter e o modelo de IA recebem a pergunta, o material selecionado e até quatro trocas anteriores. Confira as respostas. As últimas 30 trocas ficam neste navegador, separadas por aula ou página."}</p>
     {doc && <section className={s.section}>
       <h3>Aula a partir desta página</h3>
-      <p>Gere teoria, questões e cartões com o Gemini. Revise antes de incluir em {track.name}.</p>
+      <p>Gere teoria, questões e cartões com IA. Revise antes de incluir em {track.name}.</p>
       {lesson ? <Preview lesson={lesson} discard={() => setLesson(undefined)} /> : <>
         <label>Matéria de destino
           <select value={subject.id} disabled={pending} onChange={e => setSubject(e.target.value)}>

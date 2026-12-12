@@ -10,8 +10,9 @@ vi.mock("@/server/ai-quota", () => ({
   checkAndConsumeAiQuota: vi.fn(),
 }));
 
-vi.mock("@/server/gemini-provider", () => ({
+vi.mock("@/server/openrouter-provider", () => ({
   isAiConfigured: vi.fn(),
+  isAiImageInputUnsupported: vi.fn(async () => false),
   solveQuestionWithAi: vi.fn(),
   explainErrorWithAi: vi.fn(),
   generateModuleWithAi: vi.fn(),
@@ -24,7 +25,7 @@ import {
   generateModuleWithAi,
   isAiConfigured,
   solveQuestionWithAi,
-} from "@/server/gemini-provider";
+} from "@/server/openrouter-provider";
 import { POST as solvePost } from "@/app/api/ai/solve-question/route";
 import { POST as explainPost } from "@/app/api/ai/explain-error/route";
 import { POST as generatePost } from "@/app/api/ai/generate-module/route";
@@ -65,7 +66,7 @@ describe("Rotas /api/ai/* (Segurança, cota, MIME/tamanho e Zod)", () => {
     expect(res403.status).toBe(403);
   });
 
-  it("Review Focus #5: retorna 503 AI_NOT_CONFIGURED sem GEMINI_API_KEY", async () => {
+  it("Review Focus #5: retorna 503 AI_NOT_CONFIGURED sem configuração do OpenRouter", async () => {
     vi.mocked(authorizeAiRequest).mockResolvedValueOnce({
       ok: true,
       userId: "u1",
@@ -131,8 +132,9 @@ describe("Rotas /api/ai/* (Segurança, cota, MIME/tamanho e Zod)", () => {
     vi.mocked(isAiConfigured).mockReturnValueOnce(true);
     vi.mocked(checkAndConsumeAiQuota).mockResolvedValueOnce({
       ok: false,
+      reason: "exceeded",
       remaining: 0,
-      limit: 50, reason: "exceeded",
+      limit: 50,
     });
 
     const form = new FormData();

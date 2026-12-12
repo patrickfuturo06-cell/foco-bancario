@@ -359,7 +359,7 @@ function QuestionScannerViewInner({
           <div className="flex flex-col gap-1 text-sm">
             <strong className="text-[var(--ink)]">IA não configurada neste ambiente</strong>
             <p className="text-[var(--ink-muted)]">
-              Adicione <code className="font-mono-num">GEMINI_API_KEY</code> no servidor para ativar o Scanner de Questões. Enquanto isso, todos os blocos curados, questões e revisões continuam 100% funcionais.
+              O Scanner precisa de uma conexão com a IA. Você pode continuar estudando os blocos, as questões e as revisões salvas.
             </p>
           </div>
         </Card>

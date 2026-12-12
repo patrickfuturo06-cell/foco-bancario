@@ -35,7 +35,7 @@ export function Essay() {
         </label>
         <p>{text.trim().length} de 10.000 caracteres · mínimo de 40. O texto fica nesta tela até você sair.</p>
         <button className={s.primary} type="submit" disabled={disabled || !topic.trim() || !valid || text.trim().length < 40}>Corrigir com IA</button>
-        <p role="status">{status || "O Gemini receberá o tema, a redação e os critérios. As notas de 0 a 10 são estimativas."}</p>
+        <p role="status">{status || "O OpenRouter e o modelo de IA receberão o tema, a redação e os critérios. As notas de 0 a 10 são estimativas."}</p>
         {review && <section className={s.section}>
           <h2>Correção sugerida</h2>
           {review.rubric.map((r, i) => <article key={i}>
@@ -80,7 +80,7 @@ export function Week() {
         <span>{t.title}</span><strong>{t.correct}/{t.attempts}</strong>
       </div>)}
       <button className={s.primary} onClick={analyze} disabled={disabled || (!stats.attempts && !stats.seconds)}>Analisar semana com IA</button>
-      <p role="status">{status || (context.length <= 16000 ? "O Gemini recebe os totais e os resultados por aula." : "O Gemini recebe apenas os totais da semana.")}</p>
+      <p role="status">{status || (context.length <= 16000 ? "O OpenRouter e o modelo de IA recebem os totais e os resultados por aula." : "O OpenRouter e o modelo de IA recebem apenas os totais da semana.")}</p>
       {advice && <article><h3>Sugestões da IA</h3><p className={s.prose}>{advice}</p></article>}
     </section>
   </div>;

@@ -1,6 +1,6 @@
 # Foco Bancário
 
-App pessoal de estudos anti-dispersão (Next.js 16 App Router + PWA) voltado a concursos bancários Área Comercial / Escriturário (base Cesgranrio: BB, Caixa, BASA), com meta diária de 2h líquidas (`120 min`) em blocos curtos, núcleo curado embutido, Scanner multimodal de questões com IA (Gemini) e sincronização local-first via Supabase pessoal.
+App pessoal de estudos anti-dispersão (Next.js 16 App Router + PWA) voltado a concursos bancários Área Comercial / Escriturário (base Cesgranrio: BB, Caixa, BASA), com meta diária de 2h líquidas (`120 min`) em blocos curtos, núcleo curado embutido, Scanner multimodal de questões com IA (Luna via OpenRouter) e sincronização local-first via Supabase pessoal.
 
 ## Execução local
 
@@ -21,19 +21,20 @@ Sem variáveis de ambiente, o app usa o catálogo embarcado de 18 módulos, 90 q
 
 ### Persistência
 
-As tabelas originais continuam sincronizando com a conta configurada, incluindo tempo, tentativas e módulos salvos. Biblioteca, editais, marcações, favoritos, motivos dos erros, até 20 resultados recentes, até 30 trocas por contexto, preferências do plano, lembretes e metas semanais ficam no perfil deste navegador. Limpar os dados do site apaga os itens locais. A mesclagem do visitante exige uma conta confirmada. Havendo dois simulados em andamento, conclua o da conta primeiro. O conteúdo do material só segue para o Gemini quando o usuário solicita uma operação de IA que o utilize.
+As tabelas originais continuam sincronizando com a conta configurada, incluindo tempo, tentativas e módulos salvos. Biblioteca, editais, marcações, favoritos, motivos dos erros, até 20 resultados recentes, até 30 trocas por contexto, preferências do plano, lembretes e metas semanais ficam no perfil deste navegador. Limpar os dados do site apaga os itens locais. A mesclagem do visitante exige uma conta confirmada. Havendo dois simulados em andamento, conclua o da conta primeiro. O conteúdo do material só segue para o OpenRouter e o provedor do modelo quando o usuário solicita uma operação de IA que o utilize.
 
 ## Variáveis de ambiente (`.env.local` / Vercel)
 
 Veja `.env.example` para a lista completa:
 - `NEXT_PUBLIC_SUPABASE_URL` e `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` — opcionais localmente; ativam login pessoal e sincronização celular ↔ notebook.
-- `GEMINI_API_KEY` e `AI_MODEL` (`gemini-2.5-flash`) — exclusivamente no servidor (nunca `NEXT_PUBLIC_*`); ativam o Scanner de questões, "Destravar erro" e geração de módulos.
+- `OPENROUTER_API_KEY` e `OPENROUTER_MODEL=openai/gpt-6-luna` ficam exclusivamente no servidor. Luna usa créditos. Sem chave, o estudo local permanece disponível. Com chave e sem modelo, vale `openrouter/free`. Também são aceitos modelos com sufixo `:free`. Qualquer outro modelo pago é recusado.
+- O servidor pede ao OpenRouter tetos de US$ 0,10 por milhão de tokens de entrada e US$ 0,50 por milhão de tokens de saída para Luna, sem taxa adicional por imagem ou pedido. Nos modelos gratuitos todos os tetos são zero. O texto de cada pedido tem limite de 100.000 bytes em JSON. Não há nova tentativa automática. O esforço solicitado ao Luna é baixo em explicações de erros, médio no Scanner e na conversa, alto em módulos, aulas e redações.
 - `ALLOWED_USER_EMAILS` ou `ALLOWED_USER_IDS` — allowlist obrigatória em produção para restringir os endpoints `/api/ai/*` à sua conta pessoal.
-- `AI_DAILY_LIMIT` — limite diário de requisições de IA (padrão `60`), contabilizado em `ai_usage_logs`.
+- `AI_DAILY_LIMIT` — limite diário de requisições de IA por usuário (padrão e máximo de `50`), contabilizado em `ai_usage_logs`.
 
 ## Banco Supabase pessoal
 
-1. Aplique as migrações de `supabase/migrations` em ordem de versão. Para bancos que já receberam a migração inicial, valide e aplique apenas `20261212141014_guard_study_versions_and_ai_usage.sql` antes de atualizar o app. Ela impede que uma escrita atrasada substitua uma versão mais recente e cria a função de reserva `reserve_ai_call`. Se o serviço de cota não estiver disponível, as rotas autenticadas retornam 503. Ao esgotar a cota retornam 429. O limite é diário em UTC e uma reserva é consumida mesmo se o provedor falhar. A comparação de versões ainda depende dos relógios dos dispositivos.
+1. Aplique as migrações de `supabase/migrations` em ordem de versão. Confira o histórico antes de aplicar apenas as versões pendentes. A migração `20261207180000_reserve_ai_quota.sql` restringe a escrita de consumo à função `reserve_ai_quota`. A versão `20261212141014_guard_study_versions_and_ai_usage.sql` protege dados mais recentes da sincronização e inclui o Professor na mesma cota das outras três rotas. Se o serviço de cota não estiver disponível, as rotas autenticadas retornam 503. Ao esgotar a cota retornam 429. O limite é diário em UTC e uma reserva é consumida mesmo se o provedor falhar. A comparação de versões ainda depende dos relógios dos dispositivos.
 2. Desative cadastro público (*Enable Sign Ups = OFF*) em Authentication e crie sua conta pessoal única.
 
 ## Verificação

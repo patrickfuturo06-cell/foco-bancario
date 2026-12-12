@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useApp } from "@/components/AppProvider";
 import { TutorRequestSchema, type TutorRequest } from "@/domain/tutor";
-import type { tutorWithAi } from "@/server/gemini-provider";
+import type { tutorWithAi } from "@/server/openrouter-provider";
 
 type Result = Awaited<ReturnType<typeof tutorWithAi>>;
 

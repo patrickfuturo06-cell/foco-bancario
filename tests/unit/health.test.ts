@@ -11,7 +11,7 @@ describe("GET /api/health", () => {
   it("retorna 200 com Cache-Control no-store e flags falsas quando env está vazia", async () => {
     delete process.env.NEXT_PUBLIC_SUPABASE_URL;
     delete process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-    delete process.env.GEMINI_API_KEY;
+    delete process.env.OPENROUTER_API_KEY;
     delete process.env.ALLOWED_USER_EMAILS;
     delete process.env.ALLOWED_USER_IDS;
 
@@ -29,15 +29,23 @@ describe("GET /api/health", () => {
     });
   });
 
+  it("recusa modelo pago desconhecido mesmo com chave", async () => {
+    process.env.OPENROUTER_API_KEY = "mock-server-key";
+    process.env.OPENROUTER_MODEL = "example/paid";
+    expect((await (await GET()).json()).features.aiConfigured).toBe(false);
+  });
+
   it("reporta features true sem jamais vazar valores das chaves", async () => {
     process.env.NEXT_PUBLIC_SUPABASE_URL = "https://example.supabase.co";
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY = "sb_publishable_secret_value";
-    process.env.GEMINI_API_KEY = "AIzaSy-super-secret-key";
+    process.env.OPENROUTER_MODEL = "openai/gpt-6-luna";
+    process.env.OPENROUTER_API_KEY = "mock-server-key";
     process.env.ALLOWED_USER_EMAILS = "patrick@example.com";
 
     const response = await GET();
     const raw = await response.text();
-    expect(raw).not.toContain("AIzaSy-super-secret-key");
+    expect(raw).not.toContain("mock-server-key");
+    expect(raw).not.toContain("gpt-6-luna");
     expect(raw).not.toContain("sb_publishable_secret_value");
     expect(raw).not.toContain("patrick@example.com");
 

@@ -440,7 +440,7 @@ function TracksViewInner({
         <form onSubmit={handleGenerateSubmit} className="flex flex-col gap-4">
           {!aiAvailable ? (
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
-              IA não configurada neste servidor (defina GEMINI_API_KEY para gerar módulos sob demanda).
+              A geração de módulos por IA está indisponível neste servidor.
             </p>
           ) : !remoteAiAllowed ? (
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
