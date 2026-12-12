@@ -191,7 +191,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
         expect(screen.getByText(`Próximo bloco · ${duration} min`)).toBeInTheDocument()
       );
       await waitFor(() =>
-        expect(screen.getByRole("button", { name: /começar bloco agora/i })).toBeEnabled()
+        expect(screen.getByRole("button", { name: `Começar · ${duration} min` })).toBeEnabled()
       );
 
       const previewTeoria = screen.getByTestId("preview-theory-count").textContent?.trim();
@@ -199,7 +199,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
       const previewRevisao = screen.getByTestId("preview-flashcards-count").textContent?.trim();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /começar bloco agora/i }));
+        fireEvent.click(screen.getByRole("button", { name: `Começar · ${duration} min` }));
       });
       await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
 
@@ -250,7 +250,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
       const previewRevisao = screen.getByTestId("preview-flashcards-count").textContent?.trim();
 
       await act(async () => {
-        fireEvent.click(screen.getByRole("button", { name: /começar bloco agora/i }));
+        fireEvent.click(screen.getByRole("button", { name: `Começar · ${duration} min` }));
       });
       await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
 
@@ -437,7 +437,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
     vi.setSystemTime(new Date("2026-12-07T10:02:00.000Z"));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /começar bloco agora/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Começar · 20 min" }));
     });
     await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
 
@@ -530,7 +530,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
     vi.setSystemTime(new Date("2026-12-07T10:02:00.000Z"));
 
     await act(async () => {
-      fireEvent.click(screen.getByRole("button", { name: /começar bloco agora/i }));
+      fireEvent.click(screen.getByRole("button", { name: "Começar · 20 min" }));
     });
     await waitFor(() => expect(pushMock).toHaveBeenCalledTimes(1));
 
@@ -543,7 +543,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
 
   it("mostra a fila vazia, o tema inicial e o atalho da revisão", async () => {
     render(<AppProvider><NowView /></AppProvider>);
-    await waitFor(() => expect(screen.getByRole("button", { name: /começar bloco agora/i })).toBeEnabled());
+    await waitFor(() => expect(screen.getByRole("button", { name: "Começar · 20 min" })).toBeEnabled());
     expect(document.documentElement).toHaveClass("dark");
     expect(screen.getByRole("link", { name: /revisões em dia/i })).toHaveAttribute("href", "/revisao");
     expect(screen.getByRole("button", { name: "Trocar matéria" })).toHaveAttribute("aria-expanded", "false");

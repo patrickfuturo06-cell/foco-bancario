@@ -100,7 +100,7 @@ test("tela Agora exibe meta configurada (90 min) e prévia real para 30 min sem 
   expect(await hasHorizontalOverflow(page)).toBe(false);
 
   // Ao iniciar o bloco recomendado, o snapshot salvo e a etapa ativa devem bater 100% com a prévia
-  await page.getByRole("button", { name: /Começar bloco agora/i }).click();
+  await page.getByRole("button", { name: "Começar · 30 min" }).click();
   await expect(page.getByText(/Etapa 1\/3 · Teoria 1\/3/i)).toBeVisible({ timeout: 10000 });
 
   await expect
@@ -169,7 +169,7 @@ test("relógio controlado no mesmo dia preserva prévia no clique principal e no
 
   // Avança para 10:02 no mesmo dia: a 8ª revisão venceu após a prévia exibida
   await page.clock.setFixedTime(new Date("2026-12-07T10:02:00.000Z"));
-  await page.getByRole("button", { name: /Começar bloco agora/i }).click();
+  await page.getByRole("button", { name: "Começar · 20 min" }).click();
   await expect(page.getByText(/Etapa 1\/3 · Teoria 1\/3/i)).toBeVisible({ timeout: 10000 });
 
   await expect
@@ -283,7 +283,7 @@ test("trilha personalizada vazia não empresta conteúdo nem abre bloco", async 
   await expect(page.getByTestId("preview-flashcards-count")).toHaveText("0 cards");
   await expect(page.getByRole("heading", { name: "Sem material de estudo" })).toBeVisible();
   await expect(page.getByText(/já completou o núcleo inicial/i)).toHaveCount(0);
-  await expect(page.getByRole("button", { name: "Começar bloco agora" })).toBeDisabled();
+  await expect(page.getByRole("button", { name: "Começar · 20 min" })).toBeDisabled();
   await expect(page.getByRole("button", { name: "Bloco rápido (15 min)" })).toBeDisabled();
 
   await page.getByRole("button", { name: "Trocar matéria" }).click();

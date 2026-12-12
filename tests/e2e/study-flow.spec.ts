@@ -12,11 +12,12 @@ test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/rel
 
   await page.goto("/");
   await expect(page.getByRole("heading", { name: /seu foco de hoje/i })).toBeVisible();
-  await expect(page.getByRole("button", { name: /começar bloco agora/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Começar · 20 min" })).toBeVisible();
 
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await expect(page.locator('img[src="/icons/banco-foco.svg"]')).toHaveJSProperty("complete", true);
-  await expect(page.getByRole("link", {name: "Agora"})).toHaveAttribute("aria-current", "page");
+  const illustration = page.locator('img[src="/icons/banco-foco.svg"]');
+  await expect.poll(() => illustration.evaluate((img: HTMLImageElement) => img.naturalWidth)).toBeGreaterThan(0);
+  await expect(page.getByRole("link", { name: "Agora" })).toHaveAttribute("aria-current", "page");
 
   // Check zero horizontal overflow on Home
   const overflowHome = await page.evaluate(
@@ -24,7 +25,7 @@ test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/rel
   );
   expect(overflowHome).toBe(false);
 
-  await page.screenshot({ path: testInfo.outputPath(`${tag}-01-agora-light.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-01-agora-dark.png`), fullPage: true });
 
   // Start a quick 15-min block
   await page.getByRole("button", { name: /bloco rápido/i }).click();

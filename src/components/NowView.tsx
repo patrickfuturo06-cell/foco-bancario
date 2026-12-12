@@ -183,7 +183,6 @@ export function NowView() {
               )}
               <div className={styles.actions}>
                 <button className={styles.primary} disabled={cannotStart}
-                  aria-label={starting ? "Preparando bloco" : "Começar bloco agora"}
                   onClick={() => handleStart()}>
                   <Play size={16} fill="currentColor" aria-hidden="true" />
                   {starting ? "Preparando…" : `Começar · ${duration} min`}
