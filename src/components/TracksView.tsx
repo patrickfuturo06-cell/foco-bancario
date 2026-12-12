@@ -1,5 +1,8 @@
 "use client";
 
+import Link from "next/link";
+import { VideoLibrary } from "./VideoLessons";
+
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BookOpen, Play, Plus, Sparkles, Trash2 } from "lucide-react";
 import { Badge, Button, Card, Dialog, ProgressBar, cn } from "@/components/ui/primitives";
@@ -273,6 +276,8 @@ function TracksViewInner({
         })}
       </div>
 
+      <VideoLibrary key={activeTrack.id} track={activeTrack} />
+
       {/* Subjects & expandable modules */}
       <div className="flex flex-col gap-3">
         {activeTrack.subjects.map((subject) => {
@@ -438,6 +443,7 @@ function TracksViewInner({
       {/* Generate AI Module Modal */}
       <Dialog open={genOpen} title="Gerar módulo com IA" onClose={() => setGenOpen(false)}>
         <form onSubmit={handleGenerateSubmit} className="flex flex-col gap-4">
+          {supabaseConfigured && !remoteAiAllowed && <Link className="underline" href="/login?next=/trilhas">Entrar na conta</Link>}
           {!aiAvailable ? (
             <p className="rounded-2xl bg-[var(--accent-soft)] p-3.5 text-xs text-[var(--accent-ink)]">
               A geração de módulos por IA está indisponível neste servidor.

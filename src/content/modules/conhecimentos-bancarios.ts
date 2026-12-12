@@ -127,6 +127,16 @@ export const CONHECIMENTOS_BANCARIOS_MODULES: Module[] = [
         back: "Não. Ele capta principalmente via depósitos a prazo (CDB/RDB) e recursos de terceiros para crédito de médio e longo prazo.",
       },
     ],
+    videoLessons: [
+      {
+        id: "cb-mod-1-v1",
+        title: "Sistema Financeiro Nacional (SFN): visão geral para bancos",
+        channel: "Willian Capriata - Mestre em Economia, CGA",
+        youtubeId: "2OEN-grtyLQ",
+        durationMinutes: 17,
+        focusNote: "Foque na divisão entre órgãos normativos (CMN), supervisores (Bacen/CVM) e operadores, além das carteiras dos bancos múltiplos."
+      }
+    ],
   },
   {
     id: "cb-mod-2",
@@ -253,6 +263,24 @@ export const CONHECIMENTOS_BANCARIOS_MODULES: Module[] = [
         front: "Alíquotas da tabela regressiva de IR no CDB?",
         back: "22,5% (até 180 dias), 20% (181 a 360), 17,5% (361 a 720) e 15% (acima de 720 dias).",
       },
+    ],
+    videoLessons: [
+      {
+        id: "cb-mod-2-v1",
+        title: "Investimentos bancários: LCI e LCA na prática de prova",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "GAifR4o8LBQ",
+        durationMinutes: 34,
+        focusNote: "Observe o lastro imobiliário e do agronegócio, a isenção de IR para pessoa física e a cobertura do FGC."
+      },
+      {
+        id: "cb-mod-2-v2",
+        title: "Produtos bancários, cartões, CDC e crédito rural",
+        channel: "Willian Capriata - Mestre em Economia, CGA",
+        youtubeId: "yLVBPvXwc54",
+        durationMinutes: 41,
+        focusNote: "Anote as diferenças entre garantias reais e pessoais, CDC e linhas típicas do atendimento comercial."
+      }
     ],
   },
   {
@@ -381,5 +409,285 @@ export const CONHECIMENTOS_BANCARIOS_MODULES: Module[] = [
         back: "Open Market (compra/venda de títulos públicos), Recolhimento Compulsório e Redesconto (empréstimos de liquidez aos bancos).",
       },
     ],
+    videoLessons: [
+      {
+        id: "cb-mod-3-v1",
+        title: "Crime de Lavagem de Dinheiro e Lei 9.613/1998 (PLD/FT)",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "sMsLP1CXvgg",
+        durationMinutes: 27,
+        focusNote: "Memorize as 3 fases da lavagem, o sigilo absoluto das comunicações ao COAF e o limite de R$ 50 mil em espécie."
+      }
+    ],
+  },
+  {
+    id: "cb-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "conhecimentos-bancarios",
+    title: "Mercado de Capitais, Tesouro Direto e Fundos de Investimento",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "cb-m4-t1",
+        title: "Mercado Primário vs Secundário, Ações e Debêntures",
+        body: "No mercado primário (IPO/follow-on), a empresa emite títulos e o dinheiro vai para o caixa dela. No mercado secundário (B3), investidores negociam papéis entre si, dando liquidez. Ações ON dão voto; PN dão preferência em dividendos. Debêntures são títulos de dívida de S.A. não financeiras.",
+        examTrap: "Debêntures NÃO contam com cobertura do FGC e não são emitidas por bancos comerciais tradicionais (bancos emitem CDB/LCI/letras)."
+      },
+      {
+        id: "cb-m4-t2",
+        title: "Títulos Públicos Federais (Tesouro Direto)",
+        body: "Emitidos pelo Tesouro Nacional para financiar a dívida pública, com risco soberano (menor risco de crédito do país). Principais títulos: Tesouro Selic (LFT, pós-fixado, baixa volatilidade), Tesouro Prefixado (LTN e NTN-F com cupom) e Tesouro IPCA+ (NTN-B Principal e NTN-B com cupom semestral).",
+        examTrap: "Títulos prefixados e IPCA+ sofrem marcação a mercado: se você resgatar antes do vencimento quando os juros sobem, o preço do título cai."
+      },
+      {
+        id: "cb-m4-t3",
+        title: "Fundos de Investimento e Come-Cotas",
+        body: "Fundo é condomínio com CNPJ próprio e patrimônio separado do banco administrador, regulado pela CVM. Cota = fração do patrimônio. Fundos de renda fixa e multimercado abertos sofrem come-cotas semestral (antecipação de IR no último dia útil de maio e novembro: 15% longo prazo, 20% curto prazo).",
+        examTrap: "Fundos de ações NÃO têm come-cotas (pagam 15% de IR apenas no resgate) e nenhum fundo de investimento tem garantia do FGC."
+      }
+    ],
+    questions: [
+      {
+        id: "cb-m4-q1",
+        statement: "Quando uma sociedade anônima realiza uma oferta inicial de ações (IPO) para captar recursos novos destinados à expansão de suas fábricas, essa operação ocorre no:",
+        options: [
+          "Mercado secundário de balcão não organizado",
+          "Mercado primário, pois os recursos são canalizados diretamente para o emissor",
+          "Mercado de redesconto interbancário do Bacen",
+          "Sistema Especial de Liquidação de Câmbio",
+          "Mercado fracionário exclusivo de debêntures conversíveis"
+        ],
+        correctIndex: 1,
+        explanation: "No mercado primário acontece a emissão inicial ou nova subscrição, levando capital novo ao caixa da companhia; o mercado secundário apenas troca titularidade entre investidores."
+      },
+      {
+        id: "cb-m4-q2",
+        statement: "Um investidor conservador deseja montar reserva de emergência em título público federal com rendimento pós-fixado atrelado à taxa básica de juros e mínima oscilação de preço em resgate antecipado. O título mais adequado no Tesouro Direto é:",
+        options: [
+          "Tesouro Prefixado com Juros Semestrais (NTN-F)",
+          "Tesouro IPCA+ 2045 (NTN-B Principal)",
+          "Tesouro Selic (LFT)",
+          "Debênture subordinada de prazo perpétuo",
+          "Letra de Câmbio prefixada sem liquidez"
+        ],
+        correctIndex: 2,
+        explanation: "O Tesouro Selic (LFT) acompanha diariamente a variação da Selic Over e tem baixíssima exposição à marcação a mercado antes do vencimento."
+      },
+      {
+        id: "cb-m4-q3",
+        statement: "Sobre a tributação pelo mecanismo conhecido como 'come-cotas' nos fundos de investimento abertos no Brasil, é CORRETO afirmar que:",
+        options: [
+          "Incide mensalmente sobre fundos de ações com alíquota de 22,5%",
+          "Ocorre semestralmente, em maio e novembro, em fundos de renda fixa e multimercado abertos sujeitos à regra geral",
+          "Substitui a taxa de administração paga ao gestor do fundo",
+          "É cobrado apenas quando o fundo registra prejuízo no semestre",
+          "Isenta totalmente os fundos de curto prazo do recolhimento de IR"
+        ],
+        correctIndex: 1,
+        explanation: "O come-cotas antecipa a menor alíquota da tabela (15% em fundos de longo prazo e 20% nos de curto prazo) no último dia útil de maio e novembro; fundos de ações não sofrem come-cotas."
+      },
+      {
+        id: "cb-m4-q4",
+        statement: "Em uma companhia aberta listada na B3, a principal diferença entre ações ordinárias (ON) e ações preferenciais (PN) consiste no fato de que as ações ordinárias:",
+        options: [
+          "Garantem rendimento fixo igual à taxa Selic",
+          "Conferem direito a voto nas assembleias gerais da companhia",
+          "São garantidas pelo Fundo Garantidor de Créditos até R$ 250 mil",
+          "Impedem qualquer negociação no mercado secundário",
+          "Possuem prioridade absoluta sobre credores em caso de falência"
+        ],
+        correctIndex: 1,
+        explanation: "Ações ordinárias (ON, final 3) dão direito a voto nas deliberações sociais; ações preferenciais (PN, final 4) em regra dão prioridade na distribuição de dividendos ou reembolso de capital."
+      },
+      {
+        id: "cb-m4-q5",
+        statement: "Qual afirmação descreve corretamente as debêntures no mercado de capitais brasileiro?",
+        options: [
+          "São títulos públicos emitidos exclusivamente pelo Banco Central",
+          "Representam frações do capital social com direito a voto obrigatório",
+          "São valores mobiliários representativos de dívida de médio ou longo prazo emitidos por sociedades anônimas não financeiras",
+          "Contam com cobertura ordinária do FGC até o limite de R$ 250 mil por CPF",
+          "São depósitos à vista remunerados pelo Banco Nacional de Desenvolvimento"
+        ],
+        correctIndex: 2,
+        explanation: "Debêntures são títulos de crédito/dívida privada emitidos por S.A. não financeiras (e sociedades de arrendamento mercantil) para captar recursos sem garantia do FGC."
+      }
+    ],
+    flashcards: [
+      {
+        id: "cb-m4-f1",
+        front: "Qual a diferença entre Mercado Primário e Mercado Secundário?",
+        back: "Primário = dinheiro vai para a empresa emissora (IPO/nova emissão). Secundário = troca entre investidores (B3), dando liquidez."
+      },
+      {
+        id: "cb-m4-f2",
+        front: "Em que meses incide o come-cotas e qual tipo de fundo NÃO sofre esse desconto?",
+        back: "Incide em maio e novembro (último dia útil). Fundos de ações NÃO têm come-cotas (IR de 15% só no resgate)."
+      },
+      {
+        id: "cb-m4-f3",
+        front: "Qual título do Tesouro Direto é indicado para reserva de emergência?",
+        back: "Tesouro Selic (LFT), por ser pós-fixado pela Selic e ter baixíssima variação de preço na marcação a mercado."
+      },
+      {
+        id: "cb-m4-f4",
+        front: "Debêntures têm garantia do FGC?",
+        back: "Não! Debêntures são títulos de dívida corporativa e não contam com proteção do FGC."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "cb-mod-4-v1",
+        title: "Noções de Mercado de Capitais para concursos bancários",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "39_GFgm3o28",
+        durationMinutes: 28,
+        focusNote: "Entenda o papel da CVM, ações ON/PN, debêntures e a distinção entre mercado primário e secundário."
+      },
+      {
+        id: "cb-mod-4-v2",
+        title: "Títulos Públicos do Tesouro Direto: o que cai em prova",
+        channel: "T2 Educação",
+        youtubeId: "AtUi7vzB3hY",
+        durationMinutes: 15,
+        focusNote: "Compare Tesouro Selic, Prefixado e IPCA+ e veja como a marcação a mercado afeta resgates antecipados."
+      }
+    ]
+  },
+  {
+    id: "cb-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "conhecimentos-bancarios",
+    title: "Copom, Índices Econômicos, Seguros e Previdência (PGBL/VGBL)",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "cb-m5-t1",
+        title: "Copom, Taxa Selic e Índices de Inflação (IPCA vs IGP-M)",
+        body: "O Copom (diretoria colegiada do Bacen) reúne-se 8 vezes ao ano (a cada ~45 dias) para definir a Meta da Taxa Selic. Selic Over é a taxa efetiva de títulos públicos em 1 dia; CDI é a taxa interbancária privada. O IPCA (IBGE) mede a inflação oficial das metas; o IGP-M (FGV) é muito sensível a câmbio e atacado (60% IPA).",
+        examTrap: "A meta de inflação é definida pelo CMN, mas quem executa e ajusta a Selic para cumpri-la é o Banco Central via Copom."
+      },
+      {
+        id: "cb-m5-t2",
+        title: "Previdência Aberta: PGBL vs VGBL",
+        body: "PGBL permite deduzir contribuições até 12% da renda bruta anual tributável na declaração COMPLETA do IR (exigindo contribuição ao INSS/RPPS); no resgate, o IR incide sobre o VALOR TOTAL. VGBL não dá dedução fiscal (ideal para declaração simplificada ou acima de 12%) e cobra IR apenas sobre os RENDIMENTOS.",
+        examTrap: "Regime tributário (Progressivo vs Regressivo) é outra escolha independente de PGBL/VGBL: na tabela regressiva, o IR cai de 35% para 10% após 10 anos!"
+      },
+      {
+        id: "cb-m5-t3",
+        title: "Seguros (Susep) e Títulos de Capitalização",
+        body: "Seguros (fiscalizados pela Susep) transferem riscos mediante pagamento de prêmio pelo segurado, formalizados na apólice; sinistro é a ocorrência do evento coberto e franquia é a participação obrigatória do segurado no prejuízo. Capitalização NÃO é investimento: destina parte da cota a sorteios e carregamento.",
+        examTrap: "Chamar título de capitalização de 'poupança garantida com rendimento igual a CDB' é erro grave — o resgate antes do prazo sofre penalidade na cota de capitalização."
+      }
+    ],
+    questions: [
+      {
+        id: "cb-m5-q1",
+        statement: "Um cliente faz a declaração do Imposto de Renda no modelo COMPLETO, contribui regularmente para a Previdência Social oficial (INSS) e pretende abater até 12% da renda bruta tributável anual ao investir em previdência complementar. Qual plano atende a esse objetivo?",
+        options: [
+          "VGBL (Vida Gerador de Benefício Livre)",
+          "PGBL (Plano Gerador de Benefício Livre)",
+          "Título de Capitalização com pagamento único",
+          "Caderneta de poupança vinculada",
+          "CDB pós-fixado com liquidez diária"
+        ],
+        correctIndex: 1,
+        explanation: "O PGBL possibilita deduzir até 12% da renda bruta tributável anual na declaração completa (desde que haja contribuição ao regime oficial), incidindo o IR no resgate sobre o montante total."
+      },
+      {
+        id: "cb-m5-q2",
+        statement: "No caso de um plano VGBL contratado no regime tributário regressivo e resgatado após 11 anos da aplicação única, a base de cálculo e a alíquota de Imposto de Renda serão, respectivamente:",
+        options: [
+          "Valor total resgatado (principal + juros), à alíquota de 15%",
+          "Apenas os rendimentos obtidos, à alíquota mínima de 10%",
+          "Valor total resgatado, à alíquota de 35%",
+          "Apenas o capital principal depositado, isento de IR",
+          "Apenas os rendimentos, à alíquota fixa de 27,5%"
+        ],
+        correctIndex: 1,
+        explanation: "No VGBL, o IR incide exclusivamente sobre os rendimentos; na tabela regressiva, prazos superiores a 10 anos atingem a alíquota mínima de 10%."
+      },
+      {
+        id: "cb-m5-q3",
+        statement: "Sobre a relação entre CMN, Copom e índice oficial do Sistema de Metas para a Inflação no Brasil, é CORRETO afirmar que:",
+        options: [
+          "O Copom fixa a meta de inflação anual e o CMN opera a Selic no open market",
+          "O CMN define a meta de inflação (medida pelo IPCA/IBGE) e o Copom define a meta da taxa Selic para buscá-la",
+          "O IGP-M da FGV é o índice exclusivo de metas de inflação do Banco Central",
+          "O Copom reúne-se apenas uma vez por ano para alterar o compulsório",
+          "A taxa CDI é determinada diretamente por decreto presidencial"
+        ],
+        correctIndex: 1,
+        explanation: "O CMN estabelece a meta de inflação (referenciada no IPCA calculado pelo IBGE), e o Copom (no Banco Central) define a meta da Selic em 8 reuniões ordinárias por ano."
+      },
+      {
+        id: "cb-m5-q4",
+        statement: "Em um contrato de seguro de automóvel regulado no âmbito da Susep, a quantia paga periodicamente pelo cliente à seguradora pela cobertura e a parcela fixa do prejuízo arcada pelo segurado em caso de sinistro parcial denominam-se, respectivamente:",
+        options: [
+          "Sinistro e endosso",
+          "Prêmio e franquia",
+          "Apólice e cosseguro",
+          "Resseguro e carência",
+          "Carregamento e prêmio"
+        ],
+        correctIndex: 1,
+        explanation: "Prêmio é o preço pago pelo segurado para contratar o seguro; franquia é a participação obrigatória do segurado nos prejuízos de cada sinistro."
+      },
+      {
+        id: "cb-m5-q5",
+        statement: "Ao ofertar um Título de Capitalização no atendimento comercial bancário, o escriturário deve esclarecer com transparência que esse produto:",
+        options: [
+          "É garantido pelo FGC como aplicação de renda fixa de alta rentabilidade",
+          "Combina formação programada de reserva (cota de capitalização) com sorteios e cota de carregamento, não sendo um investimento tradicional",
+          "Garante devolução de 100% do valor pago a qualquer momento desde o primeiro mês",
+          "Permite dedução de até 12% no Imposto de Renda anual",
+          "Rende obrigatoriamente acima do IPCA mais 6% ao ano"
+        ],
+        correctIndex: 1,
+        explanation: "Os pagamentos do título de capitalização dividem-se em cota de capitalização, cota de sorteio e cota de carregamento; resgates antecipados podem devolver menos que o total pago."
+      }
+    ],
+    flashcards: [
+      {
+        id: "cb-m5-f1",
+        front: "Qual a diferença tributária central entre PGBL e VGBL no resgate?",
+        back: "PGBL: deduz até 12% na declaração completa e o IR incide sobre o TOTAL. VGBL: sem dedução na entrada e o IR incide só sobre os RENDIMENTOS."
+      },
+      {
+        id: "cb-m5-f2",
+        front: "Quantas reuniões ordinárias o Copom faz por ano e o que ele define?",
+        back: "8 reuniões por ano (a cada ~45 dias) para definir a Meta da Taxa Selic."
+      },
+      {
+        id: "cb-m5-f3",
+        front: "Diferença entre IPCA e IGP-M?",
+        back: "IPCA (IBGE) é o índice oficial das metas de inflação no varejo. IGP-M (FGV) tem 60% de atacado (IPA) e oscila muito com dólar e commodities."
+      },
+      {
+        id: "cb-m5-f4",
+        front: "No seguro, o que são Prêmio, Sinistro e Franquia?",
+        back: "Prêmio = valor pago pelo segurado; Sinistro = ocorrência do risco coberto; Franquia = parte do prejuízo paga pelo segurado."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "cb-mod-5-v1",
+        title: "Copom e taxa Selic na política monetária",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "-Ph8Nl40Jrc",
+        durationMinutes: 30,
+        focusNote: "Veja a composição do Copom, a frequência das reuniões e como a meta Selic impacta crédito e inflação."
+      },
+      {
+        id: "cb-mod-5-v2",
+        title: "PGBL e VGBL: previdência complementar e tributação",
+        channel: "Willian Capriata - Mestre em Economia, CGA",
+        youtubeId: "72CkudwMEQ8",
+        durationMinutes: 18,
+        focusNote: "Domine a diferença da base de cálculo do IR e compare tabela progressiva com regressiva."
+      }
+    ]
   },
 ];

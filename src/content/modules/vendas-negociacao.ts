@@ -127,6 +127,16 @@ export const VENDAS_NEGOCIACAO_MODULES: Module[] = [
         back: "Melhor Alternativa a um Acordo Negociado — o plano B caso não haja acordo; define o poder de barganha.",
       },
     ],
+    videoLessons: [
+      {
+        id: "vn-mod-1-v1",
+        title: "Vendas Consultivas e de Insights para Banco do Brasil",
+        channel: "Rodrigo Rennó",
+        youtubeId: "AtoGqTD5btE",
+        durationMinutes: 16,
+        focusNote: "Foque na postura consultiva, nas etapas de investigação de necessidades e na diferença entre oferta e venda casada."
+      }
+    ],
   },
   {
     id: "vn-mod-2",
@@ -253,6 +263,24 @@ export const VENDAS_NEGOCIACAO_MODULES: Module[] = [
         front: "Quando cabe restituição em dobro na cobrança indevida (Art. 42, parágrafo único)?",
         back: "Quando o consumidor efetivamente pagou a quantia indevida e não houve engano justificável do fornecedor.",
       },
+    ],
+    videoLessons: [
+      {
+        id: "vn-mod-2-v1",
+        title: "Código de Defesa do Consumidor em Vendas e Negociação",
+        channel: "TopConcursos",
+        youtubeId: "z2q8EnCTo_k",
+        durationMinutes: 18,
+        focusNote: "Atenção à Súmula 297 do STJ, proibição de venda casada (Art. 39, I) e direito de arrependimento em 7 dias."
+      },
+      {
+        id: "vn-mod-2-v2",
+        title: "Ouvidoria bancária: Resolução CMN nº 4.860/2020",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "0kjnkngTiPM",
+        durationMinutes: 23,
+        focusNote: "Confira o papel de última instância da Ouvidoria e o prazo de 10 dias úteis para resposta conclusiva."
+      }
     ],
   },
   {
@@ -381,5 +409,285 @@ export const VENDAS_NEGOCIACAO_MODULES: Module[] = [
         back: "Limitar a coleta e o tratamento ao mínimo indispensável, proporcional e não excessivo para a finalidade informada.",
       },
     ],
+    videoLessons: [
+      {
+        id: "vn-mod-3-v1",
+        title: "Sigilo Bancário: Lei Complementar nº 105/2001",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "EJpg85azB4U",
+        durationMinutes: 19,
+        focusNote: "Memorize as hipóteses legais em que o sigilo pode ser afastado sem configurar crime."
+      },
+      {
+        id: "vn-mod-3-v2",
+        title: "LGPD (Lei 13.709/2018) aplicada a bancos: teoria essencial",
+        channel: "Carranza Cursos",
+        youtubeId: "pUQKXbIRp_Y",
+        durationMinutes: 46,
+        focusNote: "Separe Controlador, Operador e Encarregado (DPO) e os exemplos de dados pessoais sensíveis."
+      }
+    ],
+  },
+  {
+    id: "vn-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "vendas-negociacao",
+    title: "Segmentação de Mercado, CRM, Pós-venda e Métricas (NPS)",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "vn-m4-t1",
+        title: "Segmentação de Mercado e Posicionamento",
+        body: "Segmentar é dividir o mercado heterogêneo em grupos homogêneos por critérios: geográfico (região/cidade), demográfico (idade/renda/ocupação), psicográfico (estilo de vida/valores) e comportamental (frequência de uso, benefícios buscados, lealdade).",
+        examTrap: "Faixa de renda e idade são critérios DEMOGRÁFICOS; frequência de uso do Pix ou busca por milhas são critérios COMPORTAMENTAIS."
+      },
+      {
+        id: "vn-m4-t2",
+        title: "CRM e Gestão da Carteira de Clientes",
+        body: "CRM (Customer Relationship Management) integra estratégia, processos e tecnologia para registrar o histórico de interações, entender preferências, personalizar ofertas e aumentar retenção e valor do ciclo de vida (LTV), reduzindo cancelamentos (churn).",
+        examTrap: "CRM não é apenas um software de cadastro — é uma estratégia centrada no relacionamento contínuo com o cliente para retenção e valor."
+      },
+      {
+        id: "vn-m4-t3",
+        title: "Pós-venda e Cálculo do NPS (Net Promoter Score)",
+        body: "O pós-venda acompanha uso, resolve atritos e gera indicações. O NPS pergunta de 0 a 10 quanto o cliente indicaria o banco: Promotores (9–10), Neutros (7–8) e Detratores (0–6). Fórmula: NPS = % Promotores − % Detratores (varia de −100 a +100).",
+        examTrap: "Neutros (notas 7 e 8) entram no total de respondentes para calcular as porcentagens, mas NÃO são somados nem subtraídos no resultado do NPS!"
+      }
+    ],
+    questions: [
+      {
+        id: "vn-m4-q1",
+        statement: "Um banco decide agrupar sua base de correntistas considerando a frequência de utilização do aplicativo móvel, o volume mensal de pagamentos via Pix e os benefícios mais valorizados (cashback ou programa de pontos). Essa divisão utiliza principalmente a segmentação:",
+        options: [
+          "Geográfica",
+          "Comportamental",
+          "Etária pura",
+          "Climática regional",
+          "Macroeconômica cambial"
+        ],
+        correctIndex: 1,
+        explanation: "Critérios ligados a hábitos de consumo, frequência de uso e benefícios procurados caracterizam a segmentação comportamental."
+      },
+      {
+        id: "vn-m4-q2",
+        statement: "Em uma pesquisa de satisfação NPS com 100 clientes de uma agência bancária, 60 deram nota 9 ou 10, 20 deram nota 7 ou 8 e 20 deram nota entre 0 e 6. Qual é o valor do Net Promoter Score (NPS) dessa agência?",
+        options: [
+          "80",
+          "60",
+          "40",
+          "20",
+          "45"
+        ],
+        correctIndex: 2,
+        explanation: "Promotores = 60% (60/100); Neutros = 20% (descartados da subtração); Detratores = 20% (20/100). Logo, NPS = 60 − 20 = 40."
+      },
+      {
+        id: "vn-m4-q3",
+        statement: "No contexto da gestão comercial bancária, a implementação efetiva de um sistema e estratégia de CRM (Customer Relationship Management) tem como finalidade central:",
+        options: [
+          "Impedir qualquer atendimento humano nas agências físicas",
+          "Consolidar histórico e dados de relacionamento para personalizar ofertas, fidelizar clientes e reduzir o churn",
+          "Substituir o cumprimento das normas do Banco Central",
+          "Padronizar exatamente o mesmo produto para todo o público sem distinção",
+          "Eliminar ações de pós-venda após a assinatura do contrato"
+        ],
+        correctIndex: 1,
+        explanation: "CRM reúne informações do relacionamento para orientar o atendimento consultivo, fortalecer retenção e ampliar o valor entregue ao longo do tempo."
+      },
+      {
+        id: "vn-m4-q4",
+        statement: "Quando um banco define ofertas distintas para clientes jovens universitários, profissionais liberais de média renda e aposentados, está aplicando principalmente variáveis de segmentação:",
+        options: [
+          "Demográfica (idade, ocupação e renda)",
+          "Psicográfica climática",
+          "Logística de transporte",
+          "Regulatória compulsória",
+          "De infraestrutura física"
+        ],
+        correctIndex: 0,
+        explanation: "Idade, ciclo de vida, ocupação e faixa de renda são variáveis clássicas da segmentação demográfica."
+      },
+      {
+        id: "vn-m4-q5",
+        statement: "No ciclo de vendas bancárias, qual prática caracteriza um pós-venda estratégico eficaz em contratos de crédito ou investimentos?",
+        options: [
+          "Encerrar todo contato com o cliente imediatamente após atingir a meta do mês",
+          "Acompanhar a experiência de uso, esclarecer dúvidas de faturas/rendimentos e identificar novas demandas legítimas",
+          "Transferir reclamações diretamente para cobrança judicial sem análise",
+          "Ocultar canais digitais para forçar visitas presenciais mensais",
+          "Aplicar tarifas adicionais não informadas na contratação"
+        ],
+        correctIndex: 1,
+        explanation: "Um pós-venda bem executado confirma a entrega prometida, previne cancelamentos precoces e constrói confiança para relacionamentos de longo prazo."
+      }
+    ],
+    flashcards: [
+      {
+        id: "vn-m4-f1",
+        front: "Quais são os 4 critérios clássicos de segmentação de mercado?",
+        back: "Geográfica, Demográfica, Psicográfica e Comportamental."
+      },
+      {
+        id: "vn-m4-f2",
+        front: "Como calcular o NPS e quem são Promotores, Neutros e Detratores?",
+        back: "Promotores (9–10), Neutros (7–8) e Detratores (0–6). Fórmula: NPS = % Promotores − % Detratores (de −100 a +100)."
+      },
+      {
+        id: "vn-m4-f3",
+        front: "O que significa Churn na gestão de carteira bancária?",
+        back: "Taxa de cancelamento ou evasão de clientes em um período."
+      },
+      {
+        id: "vn-m4-f4",
+        front: "Qual o foco principal do CRM?",
+        back: "Gerenciar e usar o histórico de interações para personalizar o atendimento, reter clientes e aumentar a fidelidade."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "vn-mod-4-v1",
+        title: "Segmentação de Mercado e Posicionamento",
+        channel: "Rodrigo Rennó",
+        youtubeId: "vYHMsYHS3ho",
+        durationMinutes: 26,
+        focusNote: "Observe exemplos de segmentação demográfica, psicográfica e comportamental aplicadas a produtos bancários."
+      }
+    ]
+  },
+  {
+    id: "vn-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "vendas-negociacao",
+    title: "SAC (Decreto 11.034/2022), LBI (Acessibilidade) e Relacionamento (CMN 4.949)",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "vn-m5-t1",
+        title: "Novo SAC (Decreto nº 11.034/2022)",
+        body: "O SAC é gratuito e deve ficar disponível 24h por dia, 7 dias por semana, em ao menos um dos canais integrados (art. 4º). No canal telefônico obrigatório, o atendimento por humano deve funcionar por no mínimo 8 horas diárias, e o primeiro menu deve trazer reclamação e cancelamento (art. 5º). O prazo de resposta é de até 7 dias corridos.",
+        examTrap: "A disponibilidade 24/7 vale para ao menos um canal integrado — no telefone, o mínimo de atendimento humano é 8h/dia! E o prazo do SAC é 7 dias CORRIDOS (Ouvidoria = 10 dias ÚTEIS)."
+      },
+      {
+        id: "vn-m5-t2",
+        title: "Atendimento Prioritário e LBI (Lei 13.146/2015)",
+        body: "A Lei 10.048/2000 e a LBI (Lei 13.146/2015) garantem atendimento prioritário às pessoas com deficiência (incluindo TEA), idosos com 60+ anos (com prioridade especial aos maiores de 80 anos pela Lei 13.466/2017), gestantes, lactantes, pessoas com criança de colo, obesos e mobilidade reduzida.",
+        examTrap: "Entre os próprios idosos, pessoas com 80 anos ou mais têm prioridade ESPECIAL sobre os demais idosos (salvo emergência médica)."
+      },
+      {
+        id: "vn-m5-t3",
+        title: "Relacionamento com Clientes (Resolução CMN 4.949/2021)",
+        body: "A Resolução CMN 4.949/2021 determina que bancos observem ética, responsabilidade, transparência e diligência no atendimento, garantindo que produtos ofertados sejam adequados às necessidades, interesses e perfil do cliente, com informações claras e sem linguagem enganosa.",
+        examTrap: "A adequação ao perfil (suitability) vale não só para investimentos, mas como princípio geral de oferta responsável de crédito e serviços."
+      }
+    ],
+    questions: [
+      {
+        id: "vn-m5-q1",
+        statement: "De acordo com os arts. 3º, 4º e 5º do Decreto nº 11.034/2022, que regulamenta o Serviço de Atendimento ao Consumidor (SAC), uma instituição regulada deve assegurar que:",
+        options: [
+          "O acesso ao SAC seja gratuito e ininterrupto (24h por dia, 7 dias por semana) por meio de pelo menos um dos canais integrados, com atendimento telefônico humano de no mínimo 8 horas diárias",
+          "O atendimento telefônico humano funcione por no máximo 2 horas diárias em dias úteis, dispensando canais integrados",
+          "O prazo máximo para resposta definitiva a qualquer reclamação no SAC seja de 30 dias úteis",
+          "As opções de reclamação e cancelamento só apareçam após cinco minutos de espera no último submenu",
+          "O consumidor pague tarifa reduzida pelo tempo em fila telefônica do SAC"
+        ],
+        correctIndex: 0,
+        explanation: "Pelo Decreto nº 11.034/2022, o SAC é gratuito (art. 3º), disponível 24/7 em ao menos um canal integrado (art. 4º), com atendimento humano telefônico de no mínimo 8 horas diárias e opções obrigatórias de reclamação e cancelamento no primeiro menu (art. 5º), além de resposta em até 7 dias corridos."
+      },
+      {
+        id: "vn-m5-q2",
+        statement: "No atendimento presencial de uma agência bancária, chegam simultaneamente à fila preferencial dois idosos: um de 67 anos e outro de 83 anos, ambos sem emergência médica. Segundo a legislação de prioridade vigente, terá atendimento preferencial primeiro:",
+        options: [
+          "O de 67 anos, por ter chegado minutos antes do caixa abrir",
+          "O de 83 anos, pois maiores de 80 anos possuem prioridade especial dentre os idosos",
+          "Nenhum deles tem preferência entre si, devendo ir à fila comum",
+          "Apenas correntistas com pacote de tarifas ativo",
+          "O gerente decide livremente por critério de saldo em conta"
+        ],
+        correctIndex: 1,
+        explanation: "A alteração do Estatuto da Pessoa Idosa (Lei 13.466/2017) assegurou prioridade especial aos maiores de 80 anos frente aos demais idosos."
+      },
+      {
+        id: "vn-m5-q3",
+        statement: "Sobre a Resolução CMN nº 4.949/2021 (princípios e procedimentos de relacionamento com clientes e usuários), constitui dever da instituição financeira:",
+        options: [
+          "Omitir custos acessórios até a primeira fatura para simplificar a venda",
+          "Recomendar produtos adequados às necessidades, interesses e objetivos do cliente, com transparência e ética",
+          "Priorizar exclusivamente o produto que gera maior comissão ao gerente, independentemente do perfil do cliente",
+          "Impedir o cancelamento de serviços pelo aplicativo digital",
+          "Dispensar treinamento de atendimento inclusivo para pessoas com deficiência"
+        ],
+        correctIndex: 1,
+        explanation: "A Resolução CMN 4.949/2021 impõe condução ética, transparente e aderente ao perfil e às necessidades reais do cliente na oferta de produtos e serviços."
+      },
+      {
+        id: "vn-m5-q4",
+        statement: "Comparando os prazos regulamentares de resposta ao cliente no atendimento bancário, a regra do SAC (Decreto nº 11.034/2022) e a da Ouvidoria (Resolução CMN nº 4.860/2020) estabelecem, respectivamente:",
+        options: [
+          "Até 7 dias corridos no SAC e até 10 dias úteis na Ouvidoria (prorrogáveis por igual período com justificativa)",
+          "Até 24 horas no SAC e até 60 dias corridos na Ouvidoria",
+          "Até 15 dias úteis no SAC e até 5 dias corridos na Ouvidoria",
+          "Ambos possuem prazo único improrrogável de 30 dias úteis",
+          "Até 10 dias úteis no SAC e até 7 dias corridos na Ouvidoria"
+        ],
+        correctIndex: 0,
+        explanation: "No SAC o prazo máximo padrão de tratamento e resposta é de 7 dias corridos; na Ouvidoria (última instância) o prazo é de até 10 dias úteis."
+      },
+      {
+        id: "vn-m5-q5",
+        statement: "À luz da Lei Brasileira de Inclusão (Lei nº 13.146/2015), o atendimento bancário acessível exige que as instituições:",
+        options: [
+          "Restrinjam o acesso de pessoas com deficiência visual ao atendimento exclusivamente por terceiros",
+          "Promovam acessibilidade física e digital (canais, autoatendimento e comunicação) sem cobrar custo adicional pelo recurso assistivo",
+          "Exijam laudo médico renovado a cada visita presencial para acesso à fila prioritária",
+          "Substituam atendimento humano por áudio sem legendas ou alternativa textual",
+          "Apliquem tarifas diferenciadas para atendimento adaptado"
+        ],
+        correctIndex: 1,
+        explanation: "A LBI assegura acessibilidade plena em instalações físicas e plataformas digitais, além de atendimento prioritário e tecnologia assistiva sem ônus extra ao cliente."
+      }
+    ],
+    flashcards: [
+      {
+        id: "vn-m5-f1",
+        front: "Qual o prazo de resposta do SAC (Decreto 11.034/2022) vs Ouvidoria (CMN 4.860)?",
+        back: "SAC = até 7 dias CORRIDOS. Ouvidoria = até 10 dias ÚTEIS (prorrogáveis excepcionalmente por +10 dias úteis)."
+      },
+      {
+        id: "vn-m5-f2",
+        front: "Como o Decreto 11.034/2022 regula disponibilidade 24/7, telefone e primeiro menu do SAC?",
+        back: "Gratuito e 24/7 em ao menos um canal integrado (art. 4º); telefone com atendimento humano mínimo de 8h/dia e primeiro menu com reclamação e cancelamento obrigatórios (art. 5º)."
+      },
+      {
+        id: "vn-m5-f3",
+        front: "Quem tem 'superprioridade' dentro do grupo de idosos no atendimento?",
+        back: "Pessoas com 80 anos ou mais (Lei 13.466/2017)."
+      },
+      {
+        id: "vn-m5-f4",
+        front: "O que exige a Resolução CMN 4.949/2021 no atendimento ao cliente?",
+        back: "Ética, responsabilidade, transparência e adequação dos produtos ofertados às necessidades e ao perfil do cliente."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "vn-mod-5-v1",
+        title: "Estatuto da Pessoa com Deficiência (LBI) para concursos",
+        channel: "Ricardo Torques",
+        youtubeId: "sctA6VSPmVc",
+        durationMinutes: 28,
+        focusNote: "Foque em acessibilidade, atendimento prioritário e adaptações razoáveis exigidas das instituições."
+      },
+      {
+        id: "vn-mod-5-v2",
+        title: "Regras do SAC pelo Decreto 11.034/2022",
+        channel: "Direito em Pauta",
+        youtubeId: "Vtn8VRm8SNE",
+        durationMinutes: 14,
+        focusNote: "Anote disponibilidade 24/7 em ao menos um canal integrado, atendimento humano telefônico (mín. 8h/dia), opções do primeiro menu e prazo de 7 dias corridos."
+      }
+    ]
   },
 ];

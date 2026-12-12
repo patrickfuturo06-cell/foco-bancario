@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Sem variáveis de ambiente, o app usa o catálogo embarcado de 18 módulos, 90 questões e 72 cartões. O núcleo de estudo usa IndexedDB com fallback em localStorage. O acervo e o caderno pessoal exigem IndexedDB. As chamadas de IA e a sincronização de conta dependem dos serviços configurados.
+Sem variáveis de ambiente, o app usa o catálogo embarcado de 30 módulos, 150 questões e 120 cartões. As 47 videoaulas exigem conexão para reprodução. O núcleo de estudo usa IndexedDB com fallback em localStorage. O acervo e o caderno pessoal exigem IndexedDB. As chamadas de IA e a sincronização de conta dependem dos serviços configurados.
 
 ## Fluxos de estudo
 

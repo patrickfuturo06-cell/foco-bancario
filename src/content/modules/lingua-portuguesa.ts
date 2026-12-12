@@ -127,6 +127,16 @@ export const LINGUA_PORTUGUESA_MODULES: Module[] = [
         back: "Este/esta retoma o mais próximo (último citado); aquele/aquela retoma o mais distante (primeiro citado).",
       },
     ],
+    videoLessons: [
+      {
+        id: "pt-mod-1-v1",
+        title: "Conjunções e conectivos mais cobrados em concursos",
+        channel: "Prof. Álvaro Ferreira",
+        youtubeId: "tKJkDQSMdh0",
+        durationMinutes: 24,
+        focusNote: "Diferencie conectivos concessivos (conquanto, posto que) dos causais (porquanto, na medida em que)."
+      }
+    ],
   },
   {
     id: "pt-mod-2",
@@ -158,18 +168,16 @@ export const LINGUA_PORTUGUESA_MODULES: Module[] = [
     questions: [
       {
         id: "pt-m2-q1",
-        statement:
-          "Assinale a alternativa em que o acento indicativo de crase está empregado CORRETAMENTE segundo a norma-padrão:",
+        statement: "Assinale a alternativa em que o acento indicativo de crase está empregado CORRETAMENTE segundo a norma-padrão:",
         options: [
           "O gerente começou à explicar o contrato ao cliente.",
           "A medida aplica-se à todas as contas correntes.",
-          "O cliente solicitou atendimento à distância e retornou à agência às 14h.",
+          "O cliente solicitou atendimento à tarde e retornou à agência às 14h.",
           "O parecer referiu-se à prazos superiores a trinta dias.",
-          "A carta foi entregue à uma funcionária da tesouraria.",
+          "A carta foi entregue à uma funcionária da tesouraria."
         ],
         correctIndex: 2,
-        explanation:
-          "Antes de 'agência' (feminino com artigo) e hora exata ('às 14h') há crase; não ocorre antes de verbo ('explicar'), 'todas', plural sem 's' ou 'uma'.",
+        explanation: "Há crase obrigatória na locução adverbial feminina ('à tarde'), antes de 'agência' (feminino com artigo) e antes de hora exata ('às 14h'); não ocorre antes de verbo ('explicar'), 'todas', palavra no plural com 'a' no singular ou artigo indefinido ('uma')."
       },
       {
         id: "pt-m2-q2",
@@ -253,6 +261,24 @@ export const LINGUA_PORTUGUESA_MODULES: Module[] = [
         front: "Como fica o pronome 'o/a' em ênclise após verbo terminado em -r/-s/-z vs som nasal (-m)?",
         back: "Após -r/-s/-z: cai a consoante e vira -lo/-la (fazê-lo). Após som nasal (-m/-ão/-õe): vira -no/-na (entregaram-no).",
       },
+    ],
+    videoLessons: [
+      {
+        id: "pt-mod-2-v1",
+        title: "Crase: as 6 regras mais cobradas (teoria e questões)",
+        channel: "Prof. Álvaro Ferreira",
+        youtubeId: "5uMooAjtVis",
+        durationMinutes: 36,
+        focusNote: "Revise os casos proibidos (antes de verbo, masculino e plural sem artigo) e os 3 casos facultativos."
+      },
+      {
+        id: "pt-mod-2-v2",
+        title: "Colocação Pronominal direta ao ponto",
+        channel: "Prof. Álvaro Ferreira",
+        youtubeId: "6zsVwix7Uh0",
+        durationMinutes: 19,
+        focusNote: "Decore as palavras atrativas de próclise e as adaptações de ênclise (-lo/-la e -no/-na)."
+      }
     ],
   },
   {
@@ -345,18 +371,16 @@ export const LINGUA_PORTUGUESA_MODULES: Module[] = [
       },
       {
         id: "pt-m3-q5",
-        statement:
-          "Sobre a concordância com expressões percentuais, assinale a frase CORRETA:",
+        statement: "Sobre a concordância com expressões percentuais, assinale a frase CORRETA:",
         options: [
           "1% dos clientes optou por atendimento exclusivamente presencial.",
           "25% da carteira foi renegociados com desconto.",
           "Mais de um cliente reclamaram da mesma instabilidade.",
-          "A maioria dos correntistas preferiram não alterar a senha.",
-          "30% dos analistas aprovaram a mudança, mas 1% votaram contra.",
+          "1,5% dos correntistas solicitaram a segunda via, mas 2% pediu cancelamento.",
+          "30% dos analistas aprovaram a mudança, mas 1% votaram contra."
         ],
         correctIndex: 0,
-        explanation:
-          "Em '1% dos clientes optou', o verbo concorda legitimamente com o numeral '1%' (ou poderia ir ao plural concordando com 'clientes'). Em B há erro nominal ('renegociada'); em C 'mais de um' pede singular; em E '1%' sem substantivo plural próximo pede singular ('votou').",
+        explanation: "Em '1% dos clientes optou', o verbo concorda legitimamente com o numeral '1%' (ou poderia ir ao plural concordando com 'clientes'). Em B há erro nominal ('renegociada'); em C 'mais de um' pede singular ('reclamou'); em D '2%' exige plural ('pediram'); em E '1%' sem substantivo plural próximo pede singular ('votou')."
       },
     ],
     flashcards: [
@@ -381,5 +405,285 @@ export const LINGUA_PORTUGUESA_MODULES: Module[] = [
         back: "Nunca com uma única vírgula; só quando houver um termo intercalado isolado por DUAS vírgulas.",
       },
     ],
+    videoLessons: [
+      {
+        id: "pt-mod-3-v1",
+        title: "Regras de vírgula e pontuação para provas",
+        channel: "Gramatique com PEDRO LIMA!",
+        youtubeId: "C4MLOx2dw2w",
+        durationMinutes: 16,
+        focusNote: "Foque na proibição de separar sujeito e verbo e na diferença entre oração explicativa e restritiva."
+      },
+      {
+        id: "pt-mod-3-v2",
+        title: "Concordância verbal e nominal: questões Cesgranrio",
+        channel: "Concurseiro Nômade",
+        youtubeId: "M050eYQZl8A",
+        durationMinutes: 25,
+        focusNote: "Pratique verbos impessoais (haver/fazer), voz passiva sintética ('-se') e expressões percentuais."
+      }
+    ],
+  },
+  {
+    id: "pt-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "lingua-portuguesa",
+    title: "Tempos, Modos, Vozes Verbais e Correlação Verbal",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "pt-m4-t1",
+        title: "Modos Verbais e Pretérito Perfeito vs Imperfeito",
+        body: "O Indicativo expressa certeza/fato (analisou, analisa); o Subjuntivo expressa hipótese, dúvida ou condição (se analisasse, quando analisar); o Imperativo expressa pedido ou ordem. No passado, o pretérito perfeito indica ação pontual concluída ('fechou o acordo'); o imperfeito indica ação habitual ou contínua ('atendia diariamente').",
+        examTrap: "A Cesgranrio cobra muito o valor habitual ou de polidez do pretérito imperfeito ('Eu queria solicitar o extrato' = pedido cortês)."
+      },
+      {
+        id: "pt-m4-t2",
+        title: "Correlação Verbal nas Orações Condicionais",
+        body: "Combinações clássicas exigidas na norma-padrão: (1) Hipótese provável/futura: Futuro do Subjuntivo + Futuro do Presente ('Se o banco reduzir a tarifa, o cliente permanecerá'); (2) Hipótese irreal/contrafactual: Pretérito Imperfeito do Subjuntivo + Futuro do Pretérito ('Se reduzisse, permaneceria').",
+        examTrap: "Misturar 'Se reduzisse a tarifa, o cliente permanecerá' quebra a correlação verbal — a banca coloca esse erro com frequência."
+      },
+      {
+        id: "pt-m4-t3",
+        title: "Voz Ativa vs Voz Passiva Analítica e Sintética",
+        body: "Em regra, verbos transitivos diretos (ou diretos e indiretos) admitem voz passiva; verbos intransitivos, de ligação e a maioria dos transitivos indiretos (como 'precisar de' ou 'assistir a') não admitem. Na passiva analítica, o objeto direto vira sujeito paciente e 'ser' mantém o MESMO tempo e modo: 'revisará' → 'serão revisados'.",
+        examTrap: "Exceção clássica: embora seja VTI, 'obedecer' admite passiva analítica ('a regra foi obedecida'). Na conversão, nunca mude o tempo verbal ('revisava' → 'eram revisados')."
+      }
+    ],
+    questions: [
+      {
+        id: "pt-m4-q1",
+        statement: "Assinale a alternativa que respeita integralmente a correlação entre os tempos e modos verbais segundo a norma-padrão:",
+        options: [
+          "Se a agência ampliar o horário, muitos clientes optariam pelo atendimento presencial.",
+          "Caso o cliente quitava a dívida ontem, receberia o comprovante imediato.",
+          "Se a cooperativa mantivesse as taxas baixas, atrairia novos associados.",
+          "Quando o sistema reiniciar hoje à noite, os extratos ficavam disponíveis na hora.",
+          "Embora o analista revisasse o contrato amanhã, ninguém assinava antes."
+        ],
+        correctIndex: 2,
+        explanation: "A combinação de pretérito imperfeito do subjuntivo ('mantivesse') com futuro do pretérito do indicativo ('atrairia') mantém correlação verbal perfeita."
+      },
+      {
+        id: "pt-m4-q2",
+        statement: "Transpondo a frase 'A gerência encaminhou os relatórios ao conselho' para a voz passiva analítica, mantendo o mesmo tempo e modo verbais, obtém-se:",
+        options: [
+          "Os relatórios eram encaminhados ao conselho pela gerência.",
+          "Os relatórios foram encaminhados ao conselho pela gerência.",
+          "Os relatórios têm sido encaminhados ao conselho pela gerência.",
+          "Os relatórios seriam encaminhados ao conselho pela gerência.",
+          "Os relatórios serão encaminhados ao conselho pela gerência."
+        ],
+        correctIndex: 1,
+        explanation: "'Encaminhou' está no pretérito perfeito do indicativo; na passiva analítica, o verbo auxiliar 'ser' assume o mesmo tempo ('foram encaminhados')."
+      },
+      {
+        id: "pt-m4-q3",
+        statement: "Em qual das frases abaixo o verbo NÃO admite transposição para a voz passiva segundo a norma-padrão?",
+        options: [
+          "Os técnicos atualizaram o sistema de segurança.",
+          "A equipe entregou os cartões aos novos clientes.",
+          "A agência precisou de novos terminais de autoatendimento.",
+          "O banco lançou uma linha de crédito sustentável.",
+          "A auditoria conferiu os comprovantes de depósito."
+        ],
+        correctIndex: 2,
+        explanation: "'Precisar de' é verbo transitivo indireto (sem objeto direto) e não admite transposição para a voz passiva. Nos demais casos, os verbos possuem objeto direto (VTD ou VTDI) e aceitam voz passiva."
+      },
+      {
+        id: "pt-m4-q4",
+        statement: "Na frase 'Antigamente, o gerente atendia cada produtor rural na própria propriedade', o tempo verbal destacado ('atendia') expressa:",
+        options: [
+          "Ação futura garantida após condição",
+          "Fato passado contínuo ou habitual no período mencionado",
+          "Ordem direta dirigida ao interlocutor",
+          "Ação concluída em momento pontual e isolado",
+          "Incerteza quanto à ocorrência no futuro"
+        ],
+        correctIndex: 1,
+        explanation: "O pretérito imperfeito do indicativo ('atendia') indica hábito, repetição ou continuidade no passado."
+      },
+      {
+        id: "pt-m4-q5",
+        statement: "Assinale a frase em que a conversão para a voz passiva sintética está gramaticalmente CORRETA segundo a norma-padrão:",
+        options: [
+          "Necessita-se de novos protocolos de verificação.",
+          "Avaliou-se cuidadosamente todas as propostas recebidas.",
+          "Contratam-se especialistas em análise de crédito.",
+          "Obedecem-se às normas de sigilo bancário.",
+          "Trata-se de ajustes essenciais no atendimento."
+        ],
+        correctIndex: 2,
+        explanation: "'Contratar' é VTD; logo, 'se' é pronome apassivador e o verbo concorda no plural com o sujeito paciente ('especialistas em análise de crédito'). Em B deveria ser 'Avaliaram-se'; em D 'Obedece-se às normas'; A e E são sujeito indeterminado (VTI)."
+      }
+    ],
+    flashcards: [
+      {
+        id: "pt-m4-f1",
+        front: "Qual a correlação verbal correta para 'Se ele estudasse...' vs 'Se ele estudar...'?",
+        back: "Se estudasse (imp. subj.) → passaria (fut. pretérito). Se estudar (fut. subj.) → passará (fut. presente)."
+      },
+      {
+        id: "pt-m4-f2",
+        front: "Regra de ouro ao converter voz ativa para passiva analítica?",
+        back: "O verbo auxiliar 'ser' assume EXATAMENTE o mesmo tempo e modo do verbo principal da ativa ('revisava' → 'era revisado')."
+      },
+      {
+        id: "pt-m4-f3",
+        front: "Verbos transitivos indiretos (como 'precisar de' ou 'confiar em') aceitam voz passiva?",
+        back: "Em regra, não — a voz passiva exige objeto direto (VTD ou VTDI), salvo raras exceções consagradas pelo uso, como 'obedecer' ('a norma foi obedecida')."
+      },
+      {
+        id: "pt-m4-f4",
+        front: "O que indica o pretérito imperfeito do indicativo ('estudava', 'atendia')?",
+        back: "Ação habitual, repetida ou contínua no passado (também usado para pedidos polidos, como 'eu queria')."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "pt-mod-4-v1",
+        title: "Tempos e modos verbais: mapa completo",
+        channel: "Português com Letícia",
+        youtubeId: "WK6WqY3iRU8",
+        durationMinutes: 15,
+        focusNote: "Foque nos valores do pretérito perfeito vs imperfeito e nas correlações do subjuntivo."
+      },
+      {
+        id: "pt-mod-4-v2",
+        title: "Vozes verbais (ativa, passiva e reflexiva)",
+        channel: "Professor Noslen",
+        youtubeId: "GjbZMa0UmoE",
+        durationMinutes: 11,
+        focusNote: "Pratique a conversão entre ativa, passiva analítica e passiva sintética mantendo o tempo verbal."
+      }
+    ]
+  },
+  {
+    id: "pt-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "lingua-portuguesa",
+    title: "Uso dos Porquês, Homônimos/Parônimos e Acentuação",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "pt-m5-t1",
+        title: "Os 4 Porquês sem dúvida na prova",
+        body: "'Por que' (separado, sem acento): perguntas ou equivalente a 'pelo qual / por qual razão'. 'Por quê' (separado, com acento): antes de pontuação no fim da frase. 'Porque' (junto, sem acento): resposta/explicação/causa (= pois). 'Porquê' (junto, com acento): substantivo (= o motivo), precedido de artigo ou pronome.",
+        examTrap: "Nem todo 'por que' sem acento é pergunta: em 'Não sei por que ele saiu' (= por qual razão), também é separado sem acento!"
+      },
+      {
+        id: "pt-m5-t2",
+        title: "Onde/Aonde, Há/A, Mal/Mau e Senão/Se não",
+        body: "'Onde' indica permanência (com verbo estático: mora onde?); 'aonde' indica movimento com preposição 'a' (vai aonde?). 'Há' indica tempo decorrido ou existir ('há dois anos'); 'a' indica futuro ou distância ('daqui a dois meses'). 'Mal' opõe-se a 'bem'; 'mau' opõe-se a 'bom'. 'Senão' = caso contrário/exceto.",
+        examTrap: "'Fazem cinco anos' e 'há cinco anos atrás' são dois erros comuns — diga 'há cinco anos' (sem 'atrás') ou 'faz cinco anos'!"
+      },
+      {
+        id: "pt-m5-t3",
+        title: "Acentuação Gráfica Pós-Acordo Ortográfico",
+        body: "Todas as proparoxítonas são acentuadas ('crédito', 'público'). Perderam o acento os ditongos abertos 'ei'/'oi' das paroxítonas ('ideia', 'assembleia', 'jiboia') e os hiatos 'oo'/'ee' ('voo', 'leem', 'veem'). Mantêm acento os ditongos abertos das oxítonas e monossílabas ('papéis', 'herói', 'dói').",
+        examTrap: "'Pôde' (passado) mantém acento diferencial frente a 'pode' (presente), e 'têm/vêm' (plural) mantêm circunflexo frente a 'tem/vem' (singular)."
+      }
+    ],
+    questions: [
+      {
+        id: "pt-m5-q1",
+        statement: "Assinale a alternativa em que o emprego do termo destacado (porquês) está integralmente CORRETO segundo a norma-padrão:",
+        options: [
+          "Não compreendi o porque de tanta demora na compensação do cheque.",
+          "O cliente desistiu da aplicação, sem explicar porquê.",
+          "O gerente explicou por que a taxa efetiva superou a taxa nominal.",
+          "Você sabe porque o sistema ficou fora do ar ontem à noite?",
+          "Os relatórios foram revisados por que havia divergência no saldo."
+        ],
+        correctIndex: 2,
+        explanation: "Em C, 'por que' equivale a 'por qual razão/motivo' no meio da frase. Em A falta acento ('o porquê'); em B exige separado com acento ('por quê.'); em D exige separado ('por que'); em E é explicação ('porque')."
+      },
+      {
+        id: "pt-m5-q2",
+        statement: "Complete corretamente as lacunas: '______ dois anos o banco mudou de endereço, e daqui ______ seis meses abrirá uma agência ______ os clientes possam ir com facilidade.'",
+        options: [
+          "A — há — onde",
+          "Há — a — aonde",
+          "Há — há — onde",
+          "A — a — aonde",
+          "Há — a — onde"
+        ],
+        correctIndex: 1,
+        explanation: "Tempo passado = 'Há' (dois anos). Tempo futuro = 'a' (daqui a seis meses). Verbo de movimento ('ir a') = 'aonde'."
+      },
+      {
+        id: "pt-m5-q3",
+        statement: "Considerando as regras vigentes de acentuação gráfica da Língua Portuguesa, todas as palavras estão grafadas CORRETAMENTE em:",
+        options: [
+          "Idéia, assembleia, papéis e voo",
+          "Ideia, assembleia, herói e veem",
+          "Jibóia, herói, créditos e lêem",
+          "Vôo, ideia, público e anéis",
+          "Assembleia, apóia, papéis e déficit"
+        ],
+        correctIndex: 1,
+        explanation: "Perderam o acento os ditongos abertos 'ei'/'oi' em paroxítonas ('ideia', 'assembleia', 'jiboia', 'apoia') e os hiatos 'oo'/'ee' ('voo', 'leem', 'veem'). Oxítonas ('herói', 'papéis', 'anéis') mantêm o acento."
+      },
+      {
+        id: "pt-m5-q4",
+        statement: "Assinale a alternativa em que o emprego de 'mal' ou 'mau' está INCORRETO:",
+        options: [
+          "Um mau atendimento pode comprometer a fidelização do correntista.",
+          "Mal chegou à agência, o analista iniciou a conferência dos contratos.",
+          "O formulário estava mal preenchido e precisou ser corrigido.",
+          "O cliente ficou de mal humor após enfrentar demora no caixa.",
+          "A escolha de um mau investimento decorreu da falta de informação."
+        ],
+        correctIndex: 3,
+        explanation: "'Humor' é substantivo; o adjetivo oposto a 'bom humor' é 'mau humor' (com U). Nos demais casos, 'mal' (= bem / logo que) e 'mau' (= bom) estão corretos."
+      },
+      {
+        id: "pt-m5-q5",
+        statement: "Na frase 'Os bancos ______ políticas rígidas de segurança, e os clientes ______ essas medidas como garantia de confiança', as formas verbais que preenchem corretamente as lacunas são:",
+        options: [
+          "mantem — vêem",
+          "mantêm — veem",
+          "mantém — vêem",
+          "mantêem — veêm",
+          "mantem — vem"
+        ],
+        correctIndex: 1,
+        explanation: "Derivados de 'ter/vir' recebem acento circunflexo na 3ª pessoa do plural do presente do indicativo ('os bancos mantêm'). Já 'veem' (3ª pessoa do plural do presente do indicativo de 'ver') perdeu o acento circunflexo no Acordo Ortográfico."
+      }
+    ],
+    flashcards: [
+      {
+        id: "pt-m5-f1",
+        front: "Quando usar 'há' vs 'a' para tempo?",
+        back: "'Há' = tempo passado (ou existir). 'A' = tempo futuro ou distância ('daqui a 3 meses')."
+      },
+      {
+        id: "pt-m5-f2",
+        front: "Diferença rápida entre 'onde' e 'aonde'?",
+        back: "'Onde' = lugar fixo/permanência ('mora onde?'). 'Aonde' = movimento com preposição 'a' ('vai aonde?')."
+      },
+      {
+        id: "pt-m5-f3",
+        front: "O que perdeu acento no Acordo Ortográfico em 'ideia', 'voo' e 'veem'?",
+        back: "Ditongos abertos 'ei'/'oi' em paroxítonas (ideia, jiboia, assembleia) e hiatos dobrados 'oo'/'ee' (voo, leem, veem)."
+      },
+      {
+        id: "pt-m5-f4",
+        front: "Macete rápido de 'mal' vs 'mau'?",
+        back: "'Mal' com L = oposto de BEM. 'Mau' com U = oposto de BOM."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "pt-mod-5-v1",
+        title: "Uso dos Porquês para não errar em concursos",
+        channel: "Prof. Álvaro Ferreira",
+        youtubeId: "JP3kSoWPn3E",
+        durationMinutes: 23,
+        focusNote: "Pratique substituições rápidas ('por qual razão', 'pois', 'o motivo') em questões objetivas."
+      }
+    ]
   },
 ];

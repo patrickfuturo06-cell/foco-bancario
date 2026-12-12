@@ -127,6 +127,16 @@ export const INFORMATICA_MODULES: Module[] = [
         back: "Confidencialidade, Integridade e Disponibilidade.",
       },
     ],
+    videoLessons: [
+      {
+        id: "inf-mod-1-v1",
+        title: "Segurança da Informação: malwares e códigos maliciosos",
+        channel: "Professor Sylvio Rodrigues - Informática Concursos",
+        youtubeId: "lg56iIs-OEc",
+        durationMinutes: 10,
+        focusNote: "Diferencie vírus, worm, trojan, ransomware e phishing para não cair nas trocas da banca."
+      }
+    ],
   },
   {
     id: "inf-mod-2",
@@ -253,6 +263,24 @@ export const INFORMATICA_MODULES: Module[] = [
         front: "Qual tecla no Excel alterna rapidamente entre referência relativa, absoluta e mista?",
         back: "Tecla F4.",
       },
+    ],
+    videoLessons: [
+      {
+        id: "inf-mod-2-v1",
+        title: "Referências relativas e absolutas no Excel",
+        channel: "Dicionário de Informática",
+        youtubeId: "f97-22y8LYY",
+        durationMinutes: 10,
+        focusNote: "Domine o efeito do cifrão ($) ao copiar fórmulas entre linhas e colunas."
+      },
+      {
+        id: "inf-mod-2-v2",
+        title: "Como resolver a função PROCV no Excel",
+        channel: "Léo Matos",
+        youtubeId: "YgJwWvHVKRI",
+        durationMinutes: 19,
+        focusNote: "Atenção à ordem dos 4 argumentos do PROCV e à obrigatoriedade do FALSO para busca exata."
+      }
     ],
   },
   {
@@ -381,5 +409,285 @@ export const INFORMATICA_MODULES: Module[] = [
         back: "Incremental precisa do Completo + TODOS os incrementais em ordem. Diferencial precisa só do Completo + o ÚLTIMO diferencial.",
       },
     ],
+    videoLessons: [
+      {
+        id: "inf-mod-3-v1",
+        title: "Computação em nuvem: IaaS, PaaS e SaaS",
+        channel: "Dicionário de Informática",
+        youtubeId: "5czsMlRc7Wk",
+        durationMinutes: 10,
+        focusNote: "Identifique rapidamente o nível de responsabilidade do cliente em IaaS, PaaS e SaaS."
+      },
+      {
+        id: "inf-mod-3-v2",
+        title: "Tipos de Backup: completo, incremental e diferencial",
+        channel: "Dicionário de Informática",
+        youtubeId: "56BTovJ9UgQ",
+        durationMinutes: 9,
+        focusNote: "Compare velocidade de gravação versus quantidade de mídias necessárias na restauração."
+      }
+    ],
+  },
+  {
+    id: "inf-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "informatica",
+    title: "Correio Eletrônico (SMTP/IMAP/POP3) e Colaboração",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "inf-m4-t1",
+        title: "Protocolos de E-mail: SMTP, IMAP e POP3",
+        body: "SMTP (Simple Mail Transfer Protocol) é usado para ENVIAR mensagens (do cliente para o servidor e entre servidores). Para RECEBER/LER: o IMAP sincroniza pastas e mantém os e-mails no servidor (ideal para celular + PC); o POP3 baixa as mensagens para o computador local e, por padrão, pode removê-las do servidor.",
+        examTrap: "A Cesgranrio cobra muito: SMTP envia ('Sua Mensagem Tá Partindo'); IMAP mantém sincronizado no servidor; POP3 baixa para o dispositivo!"
+      },
+      {
+        id: "inf-m4-t2",
+        title: "Campos Para, CC e CCO (BCC)",
+        body: "Os endereços em 'Para' e 'CC' (Com Cópia) ficam visíveis para todos os que recebem a mensagem. Já quem vai em 'CCO' (Com Cópia Oculta / BCC) NÃO tem seu endereço revelado aos demais destinatários, embora consiga ver quem está em 'Para' e 'CC'.",
+        examTrap: "Um destinatário colocado em CCO enxerga os endereços de 'Para' e 'CC', mas NÃO enxerga outros destinatários que também estejam em CCO!"
+      },
+      {
+        id: "inf-m4-t3",
+        title: "Webmail, Clientes Locais e Colaboração em Nuvem",
+        body: "Webmail acessa a caixa pelo navegador (protocolos HTTPS na interface + IMAP/SMTP no servidor), dispensando instalação local. Clientes locais (Outlook, Thunderbird) armazenam cópias offline via IMAP/POP3. Suítes em nuvem (Teams, Meet, Docs/365) oferecem coedição simultânea e histórico de versões.",
+        examTrap: "Responder a todos ('Reply All') envia a resposta para o remetente e todos em Para/CC — nunca inclui quem recebeu originalmente em CCO."
+      }
+    ],
+    questions: [
+      {
+        id: "inf-m4-q1",
+        statement: "Um bancário utiliza sua conta de e-mail corporativo no computador da agência e no celular, precisando que todas as pastas, mensagens lidas e envios permaneçam sincronizados em tempo real entre os dois aparelhos. O protocolo de recebimento mais indicado é:",
+        options: [
+          "SMTP",
+          "POP3",
+          "IMAP",
+          "FTP",
+          "SNMP"
+        ],
+        correctIndex: 2,
+        explanation: "O IMAP mantém as mensagens e o estado das pastas sincronizados diretamente no servidor, permitindo acesso consistente em múltiplos dispositivos."
+      },
+      {
+        id: "inf-m4-q2",
+        statement: "No envio de mensagens de correio eletrônico, qual protocolo é padronizado especificamente para a transmissão (envio) de e-mails do cliente ao servidor de saída e entre servidores?",
+        options: [
+          "POP3",
+          "IMAP",
+          "SMTP",
+          "DHCP",
+          "ICMP"
+        ],
+        correctIndex: 2,
+        explanation: "SMTP (Simple Mail Transfer Protocol) é o protocolo responsável pelo envio/encaminhamento de mensagens de correio eletrônico."
+      },
+      {
+        id: "inf-m4-q3",
+        statement: "Um gerente envia um comunicado colocando Ana em 'Para', Bruno em 'CC' e Carla e Daniel em 'CCO'. Após o recebimento da mensagem, é CORRETO afirmar que:",
+        options: [
+          "Ana e Bruno conseguem visualizar que Carla recebeu o e-mail",
+          "Carla visualiza os endereços de Ana e Bruno, mas não sabe que Daniel também recebeu em CCO",
+          "Daniel não visualiza nenhum outro endereço, nem mesmo o de Ana",
+          "Se Bruno clicar em 'Responder a todos', sua resposta irá também para Carla e Daniel",
+          "O servidor impede a entrega quando há mais de um endereço em CCO"
+        ],
+        correctIndex: 1,
+        explanation: "Destinatários em CCO (Cópia Oculta) permanecem ocultos para todos os demais (inclusive entre si), mas enxergam quem está em 'Para' e 'CC'."
+      },
+      {
+        id: "inf-m4-q4",
+        statement: "Em comparação com o protocolo IMAP, uma característica típica do protocolo POP3 em sua configuração tradicional é:",
+        options: [
+          "Sincronizar automaticamente etiquetas e pastas criadas no servidor",
+          "Realizar o download das mensagens do servidor para o dispositivo local, podendo removê-las da caixa remota",
+          "Substituir o protocolo SMTP no envio de anexos pesados",
+          "Impedir a leitura offline de mensagens já baixadas",
+          "Operar exclusivamente para chamadas de vídeo corporativas"
+        ],
+        correctIndex: 1,
+        explanation: "O POP3 transfere as mensagens para o cliente local (permitindo leitura offline) e, por padrão clássico, libera espaço removendo-as do servidor."
+      },
+      {
+        id: "inf-m4-q5",
+        statement: "Ao utilizar uma suíte colaborativa corporativa em nuvem (como Microsoft 365 ou Google Workspace) para elaborar um relatório em equipe, o recurso de coedição em nuvem permite principalmente:",
+        options: [
+          "Impedir que mais de uma pessoa abra o arquivo no mesmo dia",
+          "Que múltiplos usuários autorizados editem o mesmo documento simultaneamente com registro de histórico de versões",
+          "Dispensar qualquer controle de permissões ou autenticação de acesso",
+          "Converter automaticamente todo documento em código binário irreversível",
+          "Executar atualizações apenas via mídia física removível"
+        ],
+        correctIndex: 1,
+        explanation: "Ferramentas de colaboração em nuvem permitem edição simultânea em tempo real, comentários e rastreamento/restauração de versões anteriores."
+      }
+    ],
+    flashcards: [
+      {
+        id: "inf-m4-f1",
+        front: "Qual protocolo de e-mail envia e quais dois recebem?",
+        back: "SMTP = envia. IMAP e POP3 = recebem (IMAP sincroniza no servidor; POP3 baixa para o computador local)."
+      },
+      {
+        id: "inf-m4-f2",
+        front: "Quem está no campo CCO enxerga quem está em Para e CC?",
+        back: "Sim! Quem está em CCO vê Para e CC, mas não é visto por ninguém (nem por outros em CCO)."
+      },
+      {
+        id: "inf-m4-f3",
+        front: "Se alguém clicar em 'Responder a todos', quem estava em CCO recebe?",
+        back: "Não! 'Responder a todos' alcança apenas o remetente e os endereços visíveis em Para e CC."
+      },
+      {
+        id: "inf-m4-f4",
+        front: "Qual protocolo escolher para usar o mesmo e-mail no celular e no computador?",
+        back: "IMAP, porque mantém pastas, lidos e enviados sincronizados no servidor."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "inf-mod-4-v1",
+        title: "Protocolos de e-mail: SMTP, POP3 e IMAP",
+        channel: "Dicionário de Informática",
+        youtubeId: "ZMJ7S-gKgRA",
+        durationMinutes: 5,
+        focusNote: "Fixe em 5 minutos a função exata de SMTP (envio), IMAP (sincronização) e POP3 (download local)."
+      }
+    ]
+  },
+  {
+    id: "inf-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "informatica",
+    title: "Windows, Linux, Atalhos e Editores de Texto (Word/Writer)",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "inf-m5-t1",
+        title: "Atalhos Campeões do Windows e Navegadores",
+        body: "Atalhos frequentes em provas bancárias: Win + L (bloqueia a estação de trabalho); Win + D (exibe/oculta a Área de Trabalho); Win + E (abre o Explorador de Arquivos); Ctrl + Shift + Esc (abre diretamente o Gerenciador de Tarefas); Shift + Del (exclui arquivo sem passar pela Lixeira); Ctrl + Shift + T (reabre a última aba fechada no navegador).",
+        examTrap: "No Windows, apagar um item dentro de um pendrive ou com Shift + Del NÃO envia o arquivo para a Lixeira!"
+      },
+      {
+        id: "inf-m5-t2",
+        title: "Conceitos Essenciais de Linux para Bancos",
+        body: "O Linux é um sistema operacional de código aberto (kernel livre) baseado no padrão Unix. É case-sensitive (diferencia 'Relatorio.pdf' de 'relatorio.pdf'), organiza pastas a partir do diretório raiz '/', guarda pastas pessoais em '/home' e tem o superusuário administrativo chamado 'root'.",
+        examTrap: "No Windows, 'Arquivo.txt' e 'arquivo.txt' não coexistem na mesma pasta; no Linux (case-sensitive), são dois arquivos distintos!"
+      },
+      {
+        id: "inf-m5-t3",
+        title: "Word vs LibreOffice Writer: Formatos e Recursos",
+        body: "O Microsoft Word salva por padrão em '.docx' e o LibreOffice Writer em '.odt' (OpenDocument). O atalho 'Ctrl + Enter' insere quebra de página em ambos. Aplicar Estilos de Título (Título 1, Título 2) permite gerar Sumário automático; Mala Direta combina documento-modelo com base de dados (ex.: cartas personalizadas).",
+        examTrap: "No Word, mudar orientação (retrato/paisagem) ou cabeçalho de uma página usa Quebra de SEÇÃO; já no Writer, usam-se Estilos de Página aplicados com quebra manual de página!"
+      }
+    ],
+    questions: [
+      {
+        id: "inf-m5-q1",
+        statement: "Ao levantar-se rapidamente de sua estação de trabalho com Windows 11 na agência bancária, qual atalho de teclado bloqueia imediatamente a sessão do usuário para proteger os dados dos clientes?",
+        options: [
+          "Win + D",
+          "Win + L",
+          "Ctrl + Shift + T",
+          "Alt + Tab",
+          "Win + E"
+        ],
+        correctIndex: 1,
+        explanation: "O atalho Win + L (Lock) bloqueia imediatamente a tela do Windows exigindo nova autenticação para retorno. Win + D minimiza/mostra a área de trabalho; Win + E abre o Explorador."
+      },
+      {
+        id: "inf-m5-q2",
+        statement: "Um usuário fechou por engano uma guia importante no navegador Google Chrome ou Microsoft Edge. Qual combinação de teclas reabre imediatamente a última guia fechada?",
+        options: [
+          "Ctrl + W",
+          "Ctrl + H",
+          "Ctrl + Shift + T",
+          "Ctrl + D",
+          "Alt + F4"
+        ],
+        correctIndex: 2,
+        explanation: "Ctrl + Shift + T reabre a guia fechada mais recentemente (e repete para as anteriores). Ctrl + W fecha a guia atual e Ctrl + H abre o histórico."
+      },
+      {
+        id: "inf-m5-q3",
+        statement: "Sobre a estrutura de arquivos e usuários em sistemas operacionais Linux utilizados em ambientes corporativos, é CORRETO afirmar que:",
+        options: [
+          "Os diretórios são organizados sob unidades com letras como C:\\ e D:\\",
+          "O sistema não diferencia letras maiúsculas de minúsculas nos nomes de arquivos",
+          "O diretório raiz é representado por '/', os diretórios pessoais ficam em '/home' e a conta administrativa principal é 'root'",
+          "O Linux proíbe que mais de um usuário tenha conta no mesmo computador",
+          "Arquivos executáveis só funcionam se terminarem obrigatoriamente em '.exe'"
+        ],
+        correctIndex: 2,
+        explanation: "No Linux toda a árvore parte da raiz '/', os usuários comuns ficam em '/home/<usuario>', o administrador é 'root' e os nomes são sensíveis a maiúsculas/minúsculas."
+      },
+      {
+        id: "inf-m5-q4",
+        statement: "No LibreOffice Writer e no Microsoft Word, quais são, respectivamente, as extensões nativas padrão de documentos de texto editáveis dessas duas suítes?",
+        options: [
+          ".xlsx e .ods",
+          ".odt e .docx",
+          ".pptx e .odp",
+          ".pdf e .rtf",
+          ".csv e .txt"
+        ],
+        correctIndex: 1,
+        explanation: "LibreOffice Writer usa por padrão o formato aberto '.odt' (OpenDocument Text) e o Microsoft Word usa '.docx'."
+      },
+      {
+        id: "inf-m5-q5",
+        statement: "No Microsoft Word, para alterar a orientação de apenas uma página específica no meio de um relatório (de retrato para paisagem) sem modificar as páginas anteriores e posteriores, o recurso adequado a inserir antes e depois dela é:",
+        options: [
+          "Quebra de linha simples (Shift + Enter)",
+          "Quebra de seção (com configuração independente de página)",
+          "Realce de cor de fonte",
+          "Recuo deslocado de parágrafo",
+          "Conversão automática em tabela dinâmica"
+        ],
+        correctIndex: 1,
+        explanation: "No Microsoft Word, a quebra de seção permite configurar cabeçalhos, rodapés, margens e orientação de página independentes dentro do mesmo documento. (Já no LibreOffice Writer, essa mudança é feita com Estilos de Página aplicados em uma quebra manual de página.)"
+      }
+    ],
+    flashcards: [
+      {
+        id: "inf-m5-f1",
+        front: "O que fazem Win+L, Win+D e Ctrl+Shift+Esc no Windows?",
+        back: "Win+L = bloqueia tela; Win+D = mostra/oculta Área de Trabalho; Ctrl+Shift+Esc = abre o Gerenciador de Tarefas."
+      },
+      {
+        id: "inf-m5-f2",
+        front: "Qual atalho exclui um arquivo no Windows sem enviá-lo para a Lixeira?",
+        back: "Shift + Delete (Shift + Del)."
+      },
+      {
+        id: "inf-m5-f3",
+        front: "O Linux é case-sensitive? Onde ficam a raiz e as pastas dos usuários?",
+        back: "Sim (diferencia maiúsculas e minúsculas). Raiz = '/', pastas de usuários = '/home' e superusuário = 'root'."
+      },
+      {
+        id: "inf-m5-f4",
+        front: "Como mudar a orientação de uma única página no Word vs no LibreOffice Writer?",
+        back: "No Word: Quebra de Seção (diferente de Quebra de Página, que só inicia nova página). No Writer: Quebra manual de página escolhendo outro Estilo de Página."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "inf-mod-5-v1",
+        title: "Atalhos do Windows para concursos",
+        channel: "Prof. Marcelo Narciso",
+        youtubeId: "OL1iGbpsgbE",
+        durationMinutes: 16,
+        focusNote: "Memorize os atalhos com tecla Windows (Win+L, Win+D, Win+E) e exclusão permanente."
+      },
+      {
+        id: "inf-mod-5-v2",
+        title: "LibreOffice Writer para concursos",
+        channel: "ROMILTON JÚNIOR",
+        youtubeId: "L7NZF37Y8Wk",
+        durationMinutes: 20,
+        focusNote: "Confira extensões (.odt), atalhos do Writer e ferramentas de formatação que caem na Cesgranrio."
+      }
+    ]
   },
 ];

@@ -1,6 +1,7 @@
-const CACHE_NAME = "foco-bancario-shell-v3";
+const CACHE_NAME = "foco-bancario-shell-v6";
 const APP_SHELL = [
   "/",
+  "/login",
   "/bloco",
   "/estudar",
   "/questoes",

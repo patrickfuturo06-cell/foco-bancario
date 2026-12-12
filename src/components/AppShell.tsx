@@ -1,6 +1,7 @@
 "use client";
 
 import { useContext, type ReactNode } from "react";
+import { AccountContext } from "./AuthGate";
 import { BoardContext } from "./DeviceTools";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -28,6 +29,7 @@ export function AppShell({
   dueCount = 0,
   goalLabel = "2h",
 }: AppShellProps) {
+  const account = useContext(AccountContext);
   const board = useContext(BoardContext);
   const pathname = usePathname() || "/";
   if (focusMode || pathname === "/bloco" || pathname.startsWith("/bloco/")) {
@@ -47,7 +49,7 @@ export function AppShell({
           </svg>
           Foco Bancário
         </Link>
-        <span className={styles.goal}>{board.length>13?board.slice(0,12)+"…":board} · {goalLabel}/dia</span>
+        <span className={styles.goal}>{board.length>13?board.slice(0,12)+"…":board} · {goalLabel}/dia{account && <> · <Link className="underline underline-offset-2" href={account === "Entrar" ? "/login?next=" + encodeURIComponent(pathname) : "/progresso#conta"}>{account}</Link></>}</span>
         <nav className={styles.nav} aria-label="Navegação principal">
           {destinations.map(({ href, label, icon: Icon, child }) => (
             <Link

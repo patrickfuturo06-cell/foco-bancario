@@ -85,6 +85,8 @@ interface AppContextValue {
   supabaseConfigured: boolean;
   aiAvailable: boolean;
   user: AuthUserInfo | null;
+  guestMode: boolean;
+  enterGuestMode: () => void;
   authState: AuthVerificationState;
   accountConfirmed: boolean;
   remoteAiAllowed: boolean;
@@ -171,6 +173,20 @@ function isNetworkOrRetryableAuthError(err: unknown): boolean {
 
 export function AppProvider({ children }: { children: ReactNode }) {
   const supabaseConfigured = Boolean(getSupabaseConfig());
+  const [guestMode, setGuestMode] = useState(false);
+  const enterGuestMode = useCallback(() => {
+    try { sessionStorage.setItem("foco-bancario:guest-mode", "1"); } catch { /* Só nesta página. */ }
+    setGuestMode(true);
+  }, []);
+  const leaveGuestMode = useCallback(() => {
+    try { sessionStorage.removeItem("foco-bancario:guest-mode"); } catch { /* Armazenamento restrito. */ }
+    setGuestMode(false);
+  }, []);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("foco-bancario:guest-mode") === "1") queueMicrotask(() => setGuestMode(true));
+    } catch { /* Armazenamento restrito. */ }
+  }, []);
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<AuthUserInfo | null>(null);
   const [authState, setAuthState] = useState<AuthVerificationState>(
@@ -1320,6 +1336,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         supersededSignOutOpsRef.current.add(pendingSignOutRef.current);
         pendingSignOutRef.current = null;
       }
+      leaveGuestMode();
       return { ok: true };
     } finally {
       inFlightDeliberateSignInRef.current.count = Math.max(
@@ -1330,9 +1347,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
         inFlightDeliberateSignInRef.current.email = null;
       }
     }
-  }, []);
+  }, [leaveGuestMode]);
 
   const signOut = useCallback(async () => {
+    leaveGuestMode();
     const client = createBrowserSupabaseClient();
     invalidationNoticeRef.current = null;
     const signOutOp: PendingSignOutOp = {
@@ -1373,7 +1391,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         supersededSignOutOpsRef.current.delete(signOutOp);
       }
     }
-  }, [activateScope]);
+  }, [activateScope, leaveGuestMode]);
 
   const syncNow = useCallback(async () => {
     await reconcileOnlineAndSync();
@@ -1467,6 +1485,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       aiAvailable,
       user,
       authState,
+      guestMode,
+      enterGuestMode,
       accountConfirmed,
       remoteAiAllowed,
       authNotice,
@@ -1516,6 +1536,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       aiAvailable,
       user,
       authState,
+      guestMode,
+      enterGuestMode,
       accountConfirmed,
       remoteAiAllowed,
       authNotice,

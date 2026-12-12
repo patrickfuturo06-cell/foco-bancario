@@ -51,6 +51,16 @@ export const FlashcardSchema = z.object({
 });
 export type Flashcard = z.infer<typeof FlashcardSchema>;
 
+const VideoLessonSchema = z.object({
+  id: z.string().min(1),
+  title: z.string().min(1),
+  channel: z.string().min(1),
+  youtubeId: z.string().regex(/^[a-zA-Z0-9_-]{11}$/),
+  durationMinutes: z.number().positive(),
+  focusNote: z.string().min(1),
+});
+export type VideoLesson = z.infer<typeof VideoLessonSchema>;
+
 export const ModuleSchema = z.object({
   id: z.string().min(1),
   trackId: z.string().min(1),
@@ -58,6 +68,7 @@ export const ModuleSchema = z.object({
   title: z.string().min(3),
   order: z.number().int().min(1),
   source: z.enum(["curated", "ai_generated", "manual"]),
+  videoLessons: z.array(VideoLessonSchema).optional(),
   theoryCards: z.array(TheoryCardSchema).min(2).max(5),
   questions: z.array(QuestionSchema).min(3).max(10),
   flashcards: z.array(FlashcardSchema).min(3).max(8),

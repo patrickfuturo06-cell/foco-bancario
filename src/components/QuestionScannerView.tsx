@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+
 import { useEffect, useRef, useState, useSyncExternalStore, type ChangeEvent, type FormEvent } from "react";
 import {
   AlertCircle,
@@ -353,6 +355,7 @@ function QuestionScannerViewInner({
         </p>
       </header>
 
+      {supabaseConfigured && !remoteAiAllowed && <Link href="/login?next=/scanner" className="underline">Entrar na conta</Link>}
       {!aiAvailable ? (
         <Card className="border-[var(--accent-bright)]/40 bg-[var(--accent-soft)]/60 flex items-start gap-3">
           <AlertCircle className="size-5 shrink-0 text-[var(--accent-ink)] mt-0.5" aria-hidden="true" />

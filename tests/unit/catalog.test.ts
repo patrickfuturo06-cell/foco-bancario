@@ -19,8 +19,8 @@ describe("Catálogo curado Cesgranrio Comercial", () => {
     expect(weights).toEqual([3, 3, 2, 2, 1, 1]);
   });
 
-  it("contém exatamente 18 módulos, 90 questões A-E válidas e 72 flashcards com IDs únicos", () => {
-    expect(CURATED_MODULES).toHaveLength(18);
+  it("contém exatamente 30 módulos, 150 questões A-E válidas e 120 flashcards com IDs únicos", () => {
+    expect(CURATED_MODULES).toHaveLength(30);
 
     const questionIds = new Set<string>();
     const flashcardIds = new Set<string>();
@@ -59,12 +59,19 @@ describe("Catálogo curado Cesgranrio Comercial", () => {
       }
     }
 
-    expect(questionIds.size).toBe(90);
-    expect(flashcardIds.size).toBe(72);
+    expect(questionIds.size).toBe(150);
+    expect(flashcardIds.size).toBe(120);
     for (const count of bySubject.values()) {
-      expect(count).toBe(3);
+      expect(count).toBe(5);
     }
-    expect(validateCatalogIntegrity()).toEqual({ ok: true, modules: 18, questions: 90, flashcards: 72 });
+    expect(validateCatalogIntegrity()).toEqual({ ok: true, modules: 30, questions: 150, flashcards: 120 });
+  });
+
+  it("preserva as 47 videoaulas distintas da versão publicada", () => {
+    const videos = CURATED_MODULES.flatMap(m => m.videoLessons ?? []);
+    expect(videos).toHaveLength(47);
+    expect(new Set(videos.map(v => v.youtubeId)).size).toBe(47);
+    expect(videos.every(v => /^[a-zA-Z0-9_-]{11}$/.test(v.youtubeId))).toBe(true);
   });
 
   it("filtra trilhas e módulos customizados marcados com deletedAt", () => {

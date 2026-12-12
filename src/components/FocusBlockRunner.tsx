@@ -1,5 +1,7 @@
 "use client";
 
+import { Supplement } from "./VideoLessons";
+
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
@@ -896,6 +898,7 @@ function FocusBlockRunnerInner({
             <h2><AlertTriangle className="size-4" aria-hidden="true" /> Pegadinha da banca</h2>
             <p>{theoryCards[stageIndex].examTrap}</p>
           </aside>
+          {session.sessionType === "module" && session.moduleId && <Supplement key={stageIndex} moduleId={session.moduleId} />}
           <Button
             size="lg"
             className={styles.primary}

@@ -127,6 +127,24 @@ export const ATUALIDADES_MERCADO_MODULES: Module[] = [
         back: "Facilitar pagamentos recorrentes (contas, mensalidades, assinaturas) com autorização prévia e controle do pagador no app.",
       },
     ],
+    videoLessons: [
+      {
+        id: "at-mod-1-v1",
+        title: "Sistema de Pagamentos Instantâneos (Pix)",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "sEo_ZCBun9c",
+        durationMinutes: 25,
+        focusNote: "Foque na infraestrutura (SPI e DICT), no MED em fraudes e nas modalidades recentes do Pix."
+      },
+      {
+        id: "at-mod-1-v2",
+        title: "Open Finance para concursos bancários",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "Dkah92iOGbc",
+        durationMinutes: 27,
+        focusNote: "Fixe o princípio da titularidade do cliente, consentimento revogável e benefícios competitivos."
+      }
+    ],
   },
   {
     id: "at-mod-2",
@@ -253,6 +271,16 @@ export const ATUALIDADES_MERCADO_MODULES: Module[] = [
         front: "Por que os saldos em conta de pagamento de uma IP são protegidos?",
         back: "Porque formam patrimônio separado (alocados em títulos públicos ou conta no Bacen) e não se misturam às dívidas da IP.",
       },
+    ],
+    videoLessons: [
+      {
+        id: "at-mod-2-v1",
+        title: "Fintechs e bancos digitais no mercado financeiro",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "LvEBgyZUABM",
+        durationMinutes: 18,
+        focusNote: "Compare SCD (capital próprio), SEP (empréstimo P2P), IPs e o conceito de Banking as a Service."
+      }
     ],
   },
   {
@@ -381,5 +409,277 @@ export const ATUALIDADES_MERCADO_MODULES: Module[] = [
         back: "Prática enganosa de promover uma imagem 'sustentável/verde' sem respaldo real nas operações da empresa.",
       },
     ],
+    videoLessons: [
+      {
+        id: "at-mod-3-v1",
+        title: "Drex (Real Digital) e inovações do Banco Central",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "abQJrWuMAkI",
+        durationMinutes: 33,
+        focusNote: "Entenda por que o Drex mantém paridade 1:1 com o Real e como contratos inteligentes reduzem risco de contraparte."
+      }
+    ],
+  },
+  {
+    id: "at-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "atualidades-mercado",
+    title: "Criptoativos, Blockchain e Marco Legal (Lei 14.478/2022)",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "at-m4-t1",
+        title: "Blockchain, Criptomoedas e Stablecoins",
+        body: "Blockchain é um registro distribuído (DLT) em blocos encadeados criptograficamente, imutável e auditável sem depender de autoridade central única. Criptomoedas como Bitcoin não têm curso forçado no Brasil e oscilam fortemente; stablecoins buscam estabilidade mantendo lastro em moeda fiduciária (como dólar ou real).",
+        examTrap: "Criptoativos privados (Bitcoin/Ether) NÃO têm curso forçado no Brasil e NÃO são emitidos nem garantidos pelo Banco Central."
+      },
+      {
+        id: "at-m4-t2",
+        title: "Marco Legal dos Ativos Virtuais (Lei 14.478/2022)",
+        body: "A Lei 14.478/2022 e o Decreto 11.563/2023 regulam as prestadoras de serviços de ativos virtuais (VASPs/exchanges), atribuindo ao Banco Central a autorização e supervisão do setor (mantida a competência da CVM quando o ativo representar valor mobiliário).",
+        examTrap: "Quem autoriza e regula as exchanges de criptoativos gerais no Brasil é o BANCO CENTRAL (e a CVM atua se o token for valor mobiliário)."
+      },
+      {
+        id: "at-m4-t3",
+        title: "PLD/FT e Prevenção a Fraudes em Ativos Virtuais",
+        body: "A Lei 14.478/2022 inseriu as prestadoras de serviços de ativos virtuais no rol de instituições obrigadas da Lei 9.613/1998 (dever de cadastro KYC, monitoramento e comunicação ao COAF) e tipificou crime específico de fraude com ativos virtuais no Código Penal.",
+        examTrap: "Operações suspeitas com criptoativos em exchanges reguladas também estão sujeitas à comunicação sigilosa ao COAF."
+      }
+    ],
+    questions: [
+      {
+        id: "at-m4-q1",
+        statement: "De acordo com a Lei nº 14.478/2022 (Marco Legal dos Ativos Virtuais) e o Decreto nº 11.563/2023, qual órgão federal foi designado como regulador e supervisor das prestadoras de serviços de ativos virtuais em geral (ressalvados os valores mobiliários)?",
+        options: [
+          "Superintendência de Seguros Privados (Susep)",
+          "Banco Central do Brasil (Bacen)",
+          "Conselho Administrativo de Defesa Econômica (CADE)",
+          "Secretaria do Tesouro Nacional",
+          "Casa da Moeda do Brasil"
+        ],
+        correctIndex: 1,
+        explanation: "O Decreto 11.563/2023 definiu o Banco Central do Brasil como regulador e supervisor das prestadoras de serviços de ativos virtuais, mantendo a CVM sobre valores mobiliários."
+      },
+      {
+        id: "at-m4-q2",
+        statement: "No ecossistema de tecnologia financeira, a principal característica da tecnologia Blockchain aplicada ao registro de transações digitais é funcionar como:",
+        options: [
+          "Uma planilha centralizada editável livremente por qualquer usuário anônimo",
+          "Um livro-razão distribuído e encadeado criptograficamente que dificulta alterações retroativas",
+          "Um protocolo exclusivo para eliminar a necessidade de conexão à internet",
+          "Uma conta corrente garantida pelo FGC até R$ 250 mil",
+          "Um sistema estatal obrigatório de compensação de cheques em papel"
+        ],
+        correctIndex: 1,
+        explanation: "Blockchain é uma rede distribuída onde blocos validados são encadeados por hashes criptográficos, garantindo rastreabilidade e elevada resistência a adulterações."
+      },
+      {
+        id: "at-m4-q3",
+        statement: "No mercado de criptoativos, ativos digitais projetados especificamente para reduzir a volatilidade mantendo paridade atrelada a moedas fiduciárias (como o dólar norte-americano) ou reservas líquidas são denominados:",
+        options: [
+          "Memecoins especulativas",
+          "Stablecoins",
+          "Tokens não fungíveis (NFTs) artísticos",
+          "Mineração proof-of-work",
+          "Debêntures conversíveis"
+        ],
+        correctIndex: 1,
+        explanation: "Stablecoins buscam estabilidade de preço por meio de lastro ou mecanismos de paridade vinculados a ativos de referência estáveis, como moedas fortes."
+      },
+      {
+        id: "at-m4-q4",
+        statement: "Sobre o impacto da Lei nº 14.478/2022 nas regras de Prevenção à Lavagem de Dinheiro e Financiamento do Terrorismo (PLD/FT), é CORRETO afirmar que a norma:",
+        options: [
+          "Isentou as corretoras de criptoativos de identificar clientes",
+          "Incluiu as prestadoras de serviços de ativos virtuais nas obrigações de controle e comunicação ao COAF da Lei nº 9.613/1998",
+          "Proibiu o Poder Judiciário de bloquear ativos virtuais em investigações criminais",
+          "Substituiu o Real por Bitcoin como moeda de curso forçado no país",
+          "Aboliu a criminalização de pirâmides financeiras com criptomoedas"
+        ],
+        correctIndex: 1,
+        explanation: "As exchanges/VASPs passaram a integrar formalmente o rol de entidades sujeitas aos deveres de KYC, manutenção de registros e comunicação ao COAF."
+      },
+      {
+        id: "at-m4-q5",
+        statement: "Qual afirmação diferencia corretamente o Bitcoin do Real (ou do Drex) no ordenamento jurídico brasileiro?",
+        options: [
+          "O Bitcoin possui curso forçado em todo o território nacional, ao contrário do Real",
+          "O Bitcoin é um criptoativo descentralizado privado sem curso forçado nem garantia estatal, enquanto o Real é a moeda oficial emitida sob responsabilidade do Estado",
+          "Ambos são emitidos e lastreados diretamente pelo Tesouro Nacional",
+          "O Bitcoin conta com garantia automática do FGC em todas as carteiras digitais",
+          "O Drex tem cotação flutuante livre em relação ao Real físico"
+        ],
+        correctIndex: 1,
+        explanation: "Somente a moeda nacional emitida pelo Estado tem curso forçado e paridade soberana; criptoativos privados como o Bitcoin não têm curso forçado nem garantia governamental."
+      }
+    ],
+    flashcards: [
+      {
+        id: "at-m4-f1",
+        front: "Quem regula as exchanges de ativos virtuais no Brasil segundo a Lei 14.478/2022 e o Decreto 11.563/2023?",
+        back: "O Banco Central do Brasil (mantida a competência da CVM quando o token for valor mobiliário)."
+      },
+      {
+        id: "at-m4-f2",
+        front: "O que são Stablecoins?",
+        back: "Criptoativos desenhados para manter preço estável, normalmente pareados/lastreados em moeda fiduciária (ex.: dólar) ou ativos líquidos."
+      },
+      {
+        id: "at-m4-f3",
+        front: "Exchanges de criptoativos precisam enviar comunicações suspeitas ao COAF?",
+        back: "Sim! A Lei 14.478/2022 incluiu as prestadoras de serviços de ativos virtuais no rol da Lei 9.613/1998 (PLD/FT)."
+      },
+      {
+        id: "at-m4-f4",
+        front: "Criptomoedas privadas como Bitcoin têm curso forçado no Brasil?",
+        back: "Não! Não têm curso forçado nem garantia do FGC ou do Banco Central."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "at-mod-4-v1",
+        title: "Moedas e Ativos Digitais: Blockchain e Bitcoin",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "_ks7BjPadzY",
+        durationMinutes: 25,
+        focusNote: "Foque no funcionamento do blockchain, na diferença entre criptoativos e moeda oficial e nas regras do Marco Legal."
+      }
+    ]
+  },
+  {
+    id: "at-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "atualidades-mercado",
+    title: "IA nos Bancos, Open Insurance e Golpes Digitais",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "at-m5-t1",
+        title: "Inteligência Artificial e Análise de Dados nos Bancos",
+        body: "Bancos aplicam IA e machine learning em análise de crédito (credit scoring), detecção antifraude em tempo real, assistentes virtuais e personalização de ofertas. O uso responsável exige governança, transparência/explicabilidade em decisões automatizadas (LGPD Art. 20) e combate a vieses discriminatórios.",
+        examTrap: "Pela LGPD, o titular tem direito de solicitar revisão de decisões tomadas unicamente com base em tratamento automatizado de dados!"
+      },
+      {
+        id: "at-m5-t2",
+        title: "Open Insurance (OPIN) e Integração ao Ecossistema Aberto",
+        body: "O Open Insurance (Sistema de Seguros Aberto) é regulado pela Susep e permite o compartilhamento padronizado de dados de seguros, previdência complementar aberta e títulos de capitalização entre sociedades participantes, sempre mediante consentimento prévio e específico do consumidor.",
+        examTrap: "Quem regula o Open Finance é o Banco Central/CMN; quem regula o Open Insurance é a SUSEP!"
+      },
+      {
+        id: "at-m5-t3",
+        title: "Golpes Digitais Bancários e Mecanismos de Proteção",
+        body: "Golpes recorrentes incluem falsa central telefônica (induzindo transferências ou entrega de cartão), phishing por SMS/e-mail, boleto adulterado (conferir beneficiário e CNPJ antes de confirmar) e invasão de conta. Contramedidas: limites noturnos do Pix, autenticação multifator, bloqueio cautelar e MED.",
+        examTrap: "Nenhum banco liga pedindo senha, código de token ou envio de motoboy para recolher cartão físico — isso é engenharia social clássica!"
+      }
+    ],
+    questions: [
+      {
+        id: "at-m5-q1",
+        statement: "No Brasil, o Open Insurance (Sistema de Seguros Aberto), que permite ao consumidor compartilhar seus dados de seguros, previdência aberta e capitalização mediante consentimento para obter melhores propostas, é regulado e supervisionado pela:",
+        options: [
+          "Comissão de Valores Mobiliários (CVM)",
+          "Superintendência de Seguros Privados (Susep)",
+          "Agência Nacional de Telecomunicações (Anatel)",
+          "Receita Federal do Brasil (RFB)",
+          "Junta Comercial Estadual"
+        ],
+        correctIndex: 1,
+        explanation: "A Susep é a autarquia reguladora e supervisora do mercado de seguros, previdência complementar aberta, capitalização e do Open Insurance."
+      },
+      {
+        id: "at-m5-q2",
+        statement: "Um banco utiliza modelos de Inteligência Artificial para aprovar ou negar pedidos de empréstimo de forma totalmente automatizada. De acordo com os princípios éticos e com o Art. 20 da LGPD, o cliente que tiver pedido negado:",
+        options: [
+          "Não possui qualquer direito de esclarecimento sobre critérios gerais da análise",
+          "Tem direito de solicitar revisão das decisões tomadas unicamente com base em tratamento automatizado de dados pessoais",
+          "Deve aceitar o bloqueio definitivo do CPF em todas as instituições",
+          "Só pode recorrer se contratar advogado antes do pedido inicial",
+          "Perde o direito de consultar seu próprio cadastro positivo"
+        ],
+        correctIndex: 1,
+        explanation: "O Art. 20 da LGPD garante ao titular o direito de solicitar revisão de decisões automatizadas que afetem seus interesses, como definição de perfil de crédito."
+      },
+      {
+        id: "at-m5-q3",
+        statement: "Um correntista recebe ligação telefônica de suposto setor de segurança do banco afirmando que sua conta foi invadida e orientando que faça um Pix para 'conta segura' enquanto aguarda um motoboy buscar o cartão cortado ao meio (com chip intacto). Essa prática configura:",
+        options: [
+          "Procedimento oficial de bloqueio cautelar do Bacen",
+          "Acionamento regular do Mecanismo Especial de Devolução (MED)",
+          "Golpe de engenharia social (falsa central / golpe do motoboy)",
+          "Atualização obrigatória do DICT no Open Finance",
+          "Liquidação atômica por contrato inteligente"
+        ],
+        correctIndex: 2,
+        explanation: "Bancos jamais solicitam transferências para 'conta segura' nem recolhem cartões em domicílio; trata-se de engenharia social para induzir a vítima a transferir valores ou entregar o chip."
+      },
+      {
+        id: "at-m5-q4",
+        statement: "Entre as medidas preventivas adotadas pelo Banco Central e pelas instituições financeiras no ambiente digital para mitigar prejuízos em caso de coação ou fraude no Pix, destaca-se:",
+        options: [
+          "Eliminação de qualquer limite de valor em transferências noturnas",
+          "Limites reduzidos configuráveis para o período noturno e bloqueio cautelar de recursos suspeitos",
+          "Desativação obrigatória da biometria nos aplicativos móveis",
+          "Obrigatoriedade de confirmação de Pix apenas por carta física",
+          "Proibição de uso do aplicativo fora do horário comercial"
+        ],
+        correctIndex: 1,
+        explanation: "O teto noturno padrão de transferências (ajustável pelo usuário com prazo de segurança) e o bloqueio cautelar em suspeitas reduzem o impacto de golpes e roubos."
+      },
+      {
+        id: "at-m5-q5",
+        statement: "Na aplicação de Inteligência Artificial generativa e analítica ao atendimento bancário, qual risco exige governança contínua das instituições financeiras?",
+        options: [
+          "Redução excessiva do tempo de resposta ao cliente no chat",
+          "Reprodução de vieses discriminatórios nos modelos e exposição indevida de dados pessoais sigilosos",
+          "Integração omnichannel entre agência física e aplicativo",
+          "Facilidade de tradução automática de avisos de acessibilidade",
+          "Possibilidade de gerar simulações educativas com valores fictícios"
+        ],
+        correctIndex: 1,
+        explanation: "Modelos treinados sem curadoria podem perpetuar vieses em crédito/atendimento ou vazar dados protegidos por sigilo bancário e LGPD se não houver governança rigorosa."
+      }
+    ],
+    flashcards: [
+      {
+        id: "at-m5-f1",
+        front: "Qual órgão regula o Open Insurance e qual o requisito para compartilhar dados?",
+        back: "Regulado pela Susep, mediante consentimento prévio, expresso, específico e revogável pelo titular."
+      },
+      {
+        id: "at-m5-f2",
+        front: "O que garante o Art. 20 da LGPD em decisões automatizadas por IA (ex.: crédito)?",
+        back: "O direito do titular de solicitar revisão de decisões tomadas unicamente por tratamento automatizado de dados."
+      },
+      {
+        id: "at-m5-f3",
+        front: "Como funciona o golpe da falsa central telefônica?",
+        back: "Golpistas se passam pelo banco e induzem o cliente a fazer Pix para 'conta segura', instalar app de acesso remoto ou entregar o cartão."
+      },
+      {
+        id: "at-m5-f4",
+        front: "Quais medidas do Bacen no Pix protegem contra fraudes e roubos noturnos?",
+        back: "Limite reduzido no período noturno, prazo de segurança para aumento de limite, bloqueio cautelar e MED."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "at-mod-5-v1",
+        title: "Open Finance, Open Investment e Open Insurance",
+        channel: "Lucas Silva Certificações",
+        youtubeId: "xXcHAMgGaGI",
+        durationMinutes: 14,
+        focusNote: "Compare o papel do Bacen no Open Finance e da Susep no Open Insurance."
+      },
+      {
+        id: "at-mod-5-v2",
+        title: "Os bancos na era digital e transformação tecnológica",
+        channel: "Retorno Interno - Com Renan Duarte",
+        youtubeId: "IkBEqH7XqMw",
+        durationMinutes: 54,
+        focusNote: "Veja o panorama completo da transformação digital bancária, IA, segurança e canais remotos."
+      }
+    ]
   },
 ];

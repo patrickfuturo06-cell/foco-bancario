@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
+import { AuthGate } from "@/components/AuthGate";
 import { AppProvider } from "@/components/AppProvider";
 import { DeviceTools } from "@/components/DeviceTools";
 import "./globals.css";
@@ -54,7 +55,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
-        <AppProvider><DeviceTools>{children}</DeviceTools></AppProvider>
+        <AppProvider><AuthGate><DeviceTools>{children}</DeviceTools></AuthGate></AppProvider>
       </body>
     </html>
   );

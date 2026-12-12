@@ -127,6 +127,16 @@ export const MATEMATICA_FINANCEIRA_MODULES: Module[] = [
         back: "Divide-se diretamente por 12 (taxas proporcionais = equivalentes nos juros simples).",
       },
     ],
+    videoLessons: [
+      {
+        id: "mf-mod-1-v1",
+        title: "Matemática Financeira para concursos: Juros Simples",
+        channel: "Felippe Loureiro",
+        youtubeId: "dj4fyMTjo7A",
+        durationMinutes: 13,
+        focusNote: "Reforce o alinhamento de unidades entre taxa e prazo e o uso de fatores multiplicativos."
+      }
+    ],
   },
   {
     id: "mf-mod-2",
@@ -253,6 +263,24 @@ export const MATEMATICA_FINANCEIRA_MODULES: Module[] = [
         front: "Fórmula de equivalência de taxas compostas entre mês e ano?",
         back: "(1 + i_anual) = (1 + i_mensal)^12.",
       },
+    ],
+    videoLessons: [
+      {
+        id: "mf-mod-2-v1",
+        title: "Juros Compostos passo a passo",
+        channel: "Dicasdemat Sandro Curió",
+        youtubeId: "ZMsieXqXwMg",
+        durationMinutes: 9,
+        focusNote: "Revise a fórmula M = C × (1 + i)^n e como separar capital de juros obtidos."
+      },
+      {
+        id: "mf-mod-2-v2",
+        title: "Taxa Nominal e Taxa Efetiva (foco BASA/Cesgranrio)",
+        channel: "Matemática Pra Passar",
+        youtubeId: "zlTe-TtvQ-s",
+        durationMinutes: 5,
+        focusNote: "Veja a conversão proporcional da taxa nominal para o período de capitalização."
+      }
     ],
   },
   {
@@ -381,5 +409,285 @@ export const MATEMATICA_FINANCEIRA_MODULES: Module[] = [
         back: "VPL > 0 equivale a TIR > TMA. Quando VPL = 0, a TIR é igual à TMA.",
       },
     ],
+    videoLessons: [
+      {
+        id: "mf-mod-3-v1",
+        title: "Sistemas SAC e Price sem enrolação",
+        channel: "O Primo Concursado",
+        youtubeId: "7bizgXhbUrY",
+        durationMinutes: 22,
+        focusNote: "Compare o decréscimo constante das parcelas no SAC com as prestações fixas da Tabela Price."
+      }
+    ],
+  },
+  {
+    id: "mf-mod-4",
+    trackId: "bancario-comercial",
+    subjectId: "matematica-financeira",
+    title: "Desconto Racional vs Comercial (Simples e Composto)",
+    order: 4,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "mf-m4-t1",
+        title: "Desconto Racional Simples (por dentro)",
+        body: "O desconto racional simples incide sobre o valor ATUAL (A) do título, equivalendo ao juro simples aplicado sobre o capital líquido: N = A × (1 + i × t), logo A = N ÷ (1 + i × t) e o desconto é Dr = N − A = (N × i × t) ÷ (1 + i × t).",
+        examTrap: "No desconto racional simples, você DIVIDE N por (1 + i × t) para achar o valor atual — nunca multiplique direto como no comercial!"
+      },
+      {
+        id: "mf-m4-t2",
+        title: "Relação entre Desconto Comercial e Racional",
+        body: "Para mesmo valor nominal N, mesma taxa positiva i e prazo t > 0: Dc = Dr × (1 + i × t). Logo, o desconto comercial (por fora) é SEMPRE maior que o racional (por dentro), e o valor atual líquido recebido no banco é menor no desconto comercial.",
+        examTrap: "A taxa efetiva de juros paga pelo cliente no desconto comercial é sempre MAIOR que a taxa nominal de desconto anunciada!"
+      },
+      {
+        id: "mf-m4-t3",
+        title: "Desconto Racional Composto",
+        body: "É o modelo padrão em fluxos de caixa e títulos compostos: traz o valor nominal futuro N para a data atual pela potência composta: A = N ÷ (1 + i)^n e D = N − A. É exatamente a operação inversa da capitalização composta M = C × (1 + i)^n.",
+        examTrap: "Em prazos múltiplos (n ≥ 2), não se esqueça da potência (1 + i)^n no denominador antes de subtrair de N."
+      }
+    ],
+    questions: [
+      {
+        id: "mf-m4-q1",
+        statement: "Um título com valor nominal de R$ 1.200,00 foi antecipado 4 meses antes do vencimento sob regime de desconto racional simples (por dentro) à taxa de 5% ao mês. Qual foi o valor do desconto racional concedido?",
+        options: [
+          "R$ 180,00",
+          "R$ 200,00",
+          "R$ 240,00",
+          "R$ 250,00",
+          "R$ 1.000,00"
+        ],
+        correctIndex: 1,
+        explanation: "No desconto racional simples: A = N / (1 + i × t) = 1.200 / (1 + 0,05 × 4) = 1.200 / 1,20 = R$ 1.000,00. Logo, Dr = 1.200 − 1.000 = R$ 200,00."
+      },
+      {
+        id: "mf-m4-q2",
+        statement: "Na antecipação de uma duplicata 5 meses antes do vencimento à taxa de 4% ao mês, o desconto racional simples calculado foi de R$ 500,00. Mantendo o mesmo valor nominal, taxa e prazo, qual seria o desconto comercial simples (por fora)?",
+        options: [
+          "R$ 520,00",
+          "R$ 550,00",
+          "R$ 600,00",
+          "R$ 625,00",
+          "R$ 416,67"
+        ],
+        correctIndex: 2,
+        explanation: "Pela relação direta Dc = Dr × (1 + i × t): Dc = 500 × (1 + 0,04 × 5) = 500 × 1,20 = R$ 600,00."
+      },
+      {
+        id: "mf-m4-q3",
+        statement: "Comparando uma operação de desconto comercial simples e outra de desconto racional simples para o mesmo título, mesma taxa positiva i e prazo t > 0, é CORRETO afirmar que:",
+        options: [
+          "O desconto comercial é sempre maior que o desconto racional, gerando valor atual líquido menor",
+          "O desconto racional é sempre maior que o desconto comercial",
+          "Os dois descontos resultam exatamente no mesmo valor líquido para qualquer prazo",
+          "A taxa efetiva do desconto comercial é inferior à taxa nominal contratada",
+          "O desconto comercial incide exclusivamente sobre o valor atual líquido"
+        ],
+        correctIndex: 0,
+        explanation: "Como Dc = Dr × (1 + i × t) e (1 + i × t) > 1 para i > 0 e t > 0, tem-se Dc > Dr sempre, reduzindo mais o valor líquido recebido pelo cliente."
+      },
+      {
+        id: "mf-m4-q4",
+        statement: "Uma nota promissória de valor nominal R$ 1.210,00 foi resgatada 2 meses antes do vencimento sob desconto racional composto à taxa de 10% ao mês. Qual valor líquido foi recebido na data do resgate?",
+        options: [
+          "R$ 968,00",
+          "R$ 990,00",
+          "R$ 1.000,00",
+          "R$ 1.008,33",
+          "R$ 1.100,00"
+        ],
+        correctIndex: 2,
+        explanation: "No desconto racional composto: A = N / (1 + i)^n = 1.210 / (1,10)² = 1.210 / 1,21 = R$ 1.000,00."
+      },
+      {
+        id: "mf-m4-q5",
+        statement: "Um título de valor nominal R$ 1.000,00 é descontado por fora (desconto comercial simples) 1 mês antes do vencimento à taxa de desconto de 20% ao mês, liberando R$ 800,00 líquidos ao cliente. Qual é a taxa efetiva mensal de juros paga nessa operação?",
+        options: [
+          "20% ao mês",
+          "22% ao mês",
+          "25% ao mês",
+          "24% ao mês",
+          "16,67% ao mês"
+        ],
+        correctIndex: 2,
+        explanation: "O custo pago foi de R$ 200,00 sobre os R$ 800,00 efetivamente recebidos: i_efetiva = 200 / 800 = 0,25 = 25% ao mês."
+      }
+    ],
+    flashcards: [
+      {
+        id: "mf-m4-f1",
+        front: "Qual a fórmula do valor atual no Desconto Racional Simples (por dentro)?",
+        back: "A = N ÷ (1 + i × t), e o desconto é Dr = N − A."
+      },
+      {
+        id: "mf-m4-f2",
+        front: "Qual a relação exata entre Desconto Comercial (Dc) e Desconto Racional Simples (Dr)?",
+        back: "Dc = Dr × (1 + i × t). Logo, para i > 0 e t > 0, Dc é sempre maior que Dr."
+      },
+      {
+        id: "mf-m4-f3",
+        front: "Qual a fórmula do valor atual no Desconto Racional Composto?",
+        back: "A = N ÷ (1 + i)^n."
+      },
+      {
+        id: "mf-m4-f4",
+        front: "Como achar a taxa efetiva de uma operação de desconto comercial simples?",
+        back: "Divide-se o desconto pago (ou encargos totais) pelo valor líquido efetivamente recebido no dia zero."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "mf-mod-4-v1",
+        title: "Desconto Comercial Simples: fórmulas e exemplos",
+        channel: "Professor Julio Cesar | Bizutemática",
+        youtubeId: "wmverYTpORw",
+        durationMinutes: 8,
+        focusNote: "Fixe D = N × d × t e veja como calcular a taxa efetiva implícita sobre o valor líquido recebido."
+      },
+      {
+        id: "mf-mod-4-v2",
+        title: "Desconto Racional Simples: fórmulas e exemplos",
+        channel: "Professor Julio Cesar | Bizutemática",
+        youtubeId: "3kOZ-R-Fg9s",
+        durationMinutes: 6,
+        focusNote: "Compare o cálculo 'por dentro' com o desconto comercial para nunca inverter os denominadores."
+      }
+    ]
+  },
+  {
+    id: "mf-mod-5",
+    trackId: "bancario-comercial",
+    subjectId: "matematica-financeira",
+    title: "Séries Uniformes (Rendas Certas) e Equivalência de Capitais",
+    order: 5,
+    source: "curated",
+    theoryCards: [
+      {
+        id: "mf-m5-t1",
+        title: "Equivalência de Capitais e Data Focal",
+        body: "Valores em datas diferentes NÃO podem ser somados ou comparados diretamente! É preciso levá-los à mesma data focal (capitalizando com ×(1+i)^n ou descapitalizando com ÷(1+i)^n). Nos juros compostos, se dois fluxos são equivalentes em uma data focal, são equivalentes em qualquer data focal.",
+        examTrap: "Em juros SIMPLES a escolha da data focal pode alterar o resultado; em juros COMPOSTOS a equivalência independe da data focal."
+      },
+      {
+        id: "mf-m5-t2",
+        title: "Séries Uniformes: Postecipada vs Antecipada",
+        body: "Série uniforme (renda certa) tem parcelas iguais e periódicas. Postecipada (sem entrada): 1º pagamento ocorre no fim do 1º período (t = 1). Antecipada (com entrada): 1º pagamento ocorre na data zero (t = 0). Relação útil: PMT_antecipada = PMT_postecipada ÷ (1 + i).",
+        examTrap: "Se o contrato tem entrada igual às demais parcelas, é uma série ANTECIPADA (ou 1 entrada + n−1 parcelas postecipadas) — não use a fórmula postecipada direto sem ajustar!"
+      },
+      {
+        id: "mf-m5-t3",
+        title: "Valor Presente e Valor Futuro de Séries Curtas",
+        body: "Em 2 ou 3 parcelas na prova (sem calculadora financeira), calcule termo a termo na data focal: VP = PMT/(1+i) + PMT/(1+i)² + ... e VF = PMT×(1+i)^(n−1) + ... + PMT. O último depósito postecipado na data final não rende juros naquele instante.",
+        examTrap: "Ao calcular o saldo logo após o último depósito mensal, a última parcela entra pelo valor nominal (× 1), sem juros!"
+      }
+    ],
+    questions: [
+      {
+        id: "mf-m5-q1",
+        statement: "Uma dívida será quitada em duas parcelas: R$ 1.100,00 com vencimento em 1 mês e R$ 1.210,00 com vencimento em 2 meses. Considerando taxa composta de 10% ao mês, qual é o valor único equivalente na data zero (à vista)?",
+        options: [
+          "R$ 2.310,00",
+          "R$ 2.100,00",
+          "R$ 2.000,00",
+          "R$ 1.950,00",
+          "R$ 2.200,00"
+        ],
+        correctIndex: 2,
+        explanation: "Trazendo cada parcela para t = 0: VP = 1.100 / 1,10 + 1.210 / (1,10)² = 1.000 + 1.000 = R$ 2.000,00."
+      },
+      {
+        id: "mf-m5-q2",
+        statement: "Um devedor possui um compromisso de R$ 1.000,00 com vencimento hoje e negocia substituí-lo por um pagamento único daqui a 2 meses, sob taxa de juros compostos de 10% ao mês. Qual o valor do pagamento único equivalente?",
+        options: [
+          "R$ 1.200,00",
+          "R$ 1.210,00",
+          "R$ 1.100,00",
+          "R$ 1.220,00",
+          "R$ 1.331,00"
+        ],
+        correctIndex: 1,
+        explanation: "Levando R$ 1.000,00 da data zero para t = 2 meses: VF = 1.000 × (1,10)² = 1.000 × 1,21 = R$ 1.210,00."
+      },
+      {
+        id: "mf-m5-q3",
+        statement: "Em séries uniformes de pagamentos a juros compostos, qual característica distingue uma renda antecipada de uma renda postecipada com a mesma taxa e o mesmo número de parcelas?",
+        options: [
+          "Na antecipada o primeiro pagamento ocorre na data zero (entrada), enquanto na postecipada ocorre ao final do primeiro período",
+          "Na postecipada todas as parcelas incidem com desconto comercial simples",
+          "Na antecipada não há incidência de juros em nenhuma das prestações",
+          "A série postecipada exige obrigatoriamente pagamento à vista de 50%",
+          "Na antecipada os períodos entre parcelas são sempre irregulares"
+        ],
+        correctIndex: 0,
+        explanation: "Renda antecipada inicia em t = 0 (com entrada no ato); renda postecipada tem o primeiro vencimento em t = 1 (ao término do primeiro período)."
+      },
+      {
+        id: "mf-m5-q4",
+        statement: "Um cliente realiza dois depósitos iguais de R$ 1.000,00 ao final do 1º mês e ao final do 2º mês em uma aplicação que rende 10% ao mês a juros compostos. Qual será o montante acumulado imediatamente após o 2º depósito?",
+        options: [
+          "R$ 2.000,00",
+          "R$ 2.100,00",
+          "R$ 2.200,00",
+          "R$ 2.210,00",
+          "R$ 2.310,00"
+        ],
+        correctIndex: 1,
+        explanation: "O 1º depósito rende 1 mês: 1.000 × 1,10 = R$ 1.100,00. O 2º depósito entra no fim do 2º mês sem render ainda: 1.100 + 1.000 = R$ 2.100,00."
+      },
+      {
+        id: "mf-m5-q5",
+        statement: "Um equipamento é vendido em 2 parcelas mensais iguais e postecipadas de R$ 1.210,00 (vencendo em 30 e 60 dias) com juros compostos embutidos de 10% ao mês. Qual é o preço à vista equivalente desse equipamento?",
+        options: [
+          "R$ 2.000,00",
+          "R$ 2.100,00",
+          "R$ 2.200,00",
+          "R$ 2.210,00",
+          "R$ 2.420,00"
+        ],
+        correctIndex: 1,
+        explanation: "Descapitalizando para a data zero: VP = 1.210 / 1,10 + 1.210 / (1,10)² = 1.100 + 1.000 = R$ 2.100,00."
+      }
+    ],
+    flashcards: [
+      {
+        id: "mf-m5-f1",
+        front: "Nos juros compostos, a equivalência de capitais muda se eu trocar a data focal?",
+        back: "Não! Nos juros compostos, a equivalência financeira é independente da data focal escolhida."
+      },
+      {
+        id: "mf-m5-f2",
+        front: "Diferença entre série uniforme postecipada e antecipada?",
+        back: "Postecipada = 1ª parcela em t = 1 (sem entrada). Antecipada = 1ª parcela em t = 0 (com entrada)."
+      },
+      {
+        id: "mf-m5-f3",
+        front: "Como converter uma parcela postecipada em antecipada sob mesma taxa i?",
+        back: "PMT_antecipada = PMT_postecipada ÷ (1 + i)."
+      },
+      {
+        id: "mf-m5-f4",
+        front: "Por que nunca podemos somar parcelas de datas diferentes sem ajuste?",
+        back: "Porque dinheiro tem valor no tempo; cada fluxo precisa ser levado à mesma data focal antes da soma."
+      }
+    ],
+    videoLessons: [
+      {
+        id: "mf-mod-5-v1",
+        title: "Séries de Pagamento: uniformes, postecipadas e antecipadas",
+        channel: "Professor Michael Lima",
+        youtubeId: "Ch5aACT9CIc",
+        durationMinutes: 18,
+        focusNote: "Entenda o posicionamento da 1ª parcela na linha do tempo e a diferença entre VP e VF de séries."
+      },
+      {
+        id: "mf-mod-5-v2",
+        title: "Equivalência de Capitais: data focal e equação de valor",
+        channel: "Professor Julio Cesar | Bizutemática",
+        youtubeId: "2GT9FJZHH-8",
+        durationMinutes: 9,
+        focusNote: "Veja na prática como deslocar valores futuros para a data zero e montar a equação de valor."
+      }
+    ]
   },
 ];
