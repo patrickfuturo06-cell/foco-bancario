@@ -23,33 +23,55 @@ begin
 end;
 $$;
 
--- A reserva é consumida antes da chamada externa, inclusive se o provedor falhar.
--- A identidade vem da sessão e as políticas da tabela permanecem em vigor.
-create or replace function public.reserve_ai_call(p_limit integer, p_endpoint text)
-returns integer
-language plpgsql volatile security invoker
+-- Compartilhar a cota original com o Professor sem zerar o histórico.
+create or replace function public.reserve_ai_quota(p_endpoint text, p_limit integer)
+returns jsonb
+language plpgsql
+volatile
+security definer
 set search_path = ''
 as $$
 declare
-  actor uuid := auth.uid();
-  day_start timestamptz;
-  consumed integer;
+  requesting_user uuid := auth.uid();
+  reserved_at timestamptz;
+  utc_start timestamptz;
+  used_count bigint;
 begin
-  if actor is null or p_limit is null or p_limit < 1 then
-    raise exception 'Invalid reservation';
+  if requesting_user is null then
+    raise exception using errcode = '42501', message = 'Authentication required';
   end if;
-  perform pg_advisory_xact_lock(hashtextextended(actor::text, 0));
-  day_start := date_trunc('day',clock_timestamp(),'UTC');
-  select count(*) into consumed from public.ai_usage_logs
-    where user_id = actor and created_at >= day_start;
-  if consumed >= p_limit then return -1; end if;
-  insert into public.ai_usage_logs (user_id,endpoint,created_at)
-    values (actor,p_endpoint,clock_timestamp());
-  return p_limit-consumed-1;
+  if p_endpoint is null or p_endpoint not in ('solve-question', 'explain-error', 'generate-module', 'tutor')
+     or p_limit is null or p_limit < 1 or p_limit > 50 then
+    raise exception using errcode = '22023', message = 'Invalid quota reservation parameters';
+  end if;
+  if pg_catalog.current_setting('transaction_isolation') <> 'read committed' then
+    raise exception using errcode = '25000', message = 'Quota reservations require read committed isolation';
+  end if;
+
+  -- The lock spans every AI route for this user and remains held until commit.
+  -- Read the clock and count only after acquiring it, including at UTC midnight.
+  perform pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('foco-bancario:ai-quota:' || requesting_user::text, 0)
+  );
+  reserved_at := pg_catalog.clock_timestamp();
+  utc_start := pg_catalog.date_trunc('day', reserved_at, 'UTC');
+
+  select count(*) into used_count
+  from public.ai_usage_logs
+  where user_id = requesting_user
+    and created_at >= utc_start
+    and created_at < utc_start + interval '24 hours';
+
+  if used_count >= p_limit then
+    return pg_catalog.jsonb_build_object('ok', false, 'remaining', 0);
+  end if;
+
+  insert into public.ai_usage_logs (user_id, endpoint, created_at)
+  values (requesting_user, p_endpoint, reserved_at);
+
+  return pg_catalog.jsonb_build_object('ok', true, 'remaining', p_limit - used_count - 1);
 end;
 $$;
 
-revoke all on function public.reserve_ai_call(integer,text) from public, anon;
-grant execute on function public.reserve_ai_call(integer,text) to authenticated;
-revoke update, delete, truncate on public.ai_usage_logs from public, anon, authenticated;
-grant select, insert on public.ai_usage_logs to authenticated;
+revoke all on function public.reserve_ai_quota(text, integer) from public, anon, authenticated;
+grant execute on function public.reserve_ai_quota(text, integer) to authenticated;

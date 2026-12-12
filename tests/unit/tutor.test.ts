@@ -28,7 +28,7 @@ beforeEach(() => {
   vi.resetAllMocks();
   vi.stubEnv("GEMINI_API_KEY", "fixture");
   vi.mocked(authorizeAiRequest).mockResolvedValue({ ok: true, userId: "local", email: null, mode: "local-dev" });
-  vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 1 });
+  vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 1, limit: 50 });
 });
 afterEach(() => { vi.unstubAllEnvs(); });
 
@@ -38,7 +38,7 @@ it("refuses unauthorized, oversized, empty and over-quota requests before genera
   expect((await request({ ...chat, message: "a".repeat(110000) })).status).toBe(413);
   expect((await request({ ...chat, message: " " })).status).toBe(400);
   expect(checkAndConsumeAiQuota).not.toHaveBeenCalled();
-  vi.mocked(checkAndConsumeAiQuota).mockResolvedValueOnce({ ok: false, remaining: 0 });
+  vi.mocked(checkAndConsumeAiQuota).mockResolvedValueOnce({ ok: false, remaining: 0, limit: 50, reason: "exceeded" });
   expect((await request(chat)).status).toBe(429);
   expect(generate).not.toHaveBeenCalled();
 });

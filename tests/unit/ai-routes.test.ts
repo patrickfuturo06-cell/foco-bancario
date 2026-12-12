@@ -98,7 +98,7 @@ describe("Rotas /api/ai/* (Segurança, cota, MIME/tamanho e Zod)", () => {
       mode: "supabase",
     });
     vi.mocked(isAiConfigured).mockReturnValue(true);
-    vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 59 });
+    vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 49, limit: 50 });
 
     const formPdf = new FormData();
     formPdf.append("subjectId", "matematica-financeira");
@@ -132,7 +132,7 @@ describe("Rotas /api/ai/* (Segurança, cota, MIME/tamanho e Zod)", () => {
     vi.mocked(checkAndConsumeAiQuota).mockResolvedValueOnce({
       ok: false,
       remaining: 0,
-      limit: 60,
+      limit: 50, reason: "exceeded",
     });
 
     const form = new FormData();
@@ -156,7 +156,7 @@ describe("Rotas /api/ai/* (Segurança, cota, MIME/tamanho e Zod)", () => {
       mode: "supabase",
     });
     vi.mocked(isAiConfigured).mockReturnValue(true);
-    vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 58 });
+    vi.mocked(checkAndConsumeAiQuota).mockResolvedValue({ ok: true, remaining: 48, limit: 50 });
 
     vi.mocked(solveQuestionWithAi).mockResolvedValueOnce({
       extractedQuestion: "Montante de 1000 a 10% a.m. por 2 meses",

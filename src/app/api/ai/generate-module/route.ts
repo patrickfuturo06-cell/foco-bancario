@@ -51,7 +51,7 @@ export async function POST(request: NextRequest) {
     endpoint: "generate-module",
     supabase: auth.supabase,
   });
-  if (quota.unavailable) {
+  if (!quota.ok && quota.reason === "unavailable") {
     return NextResponse.json(
       { code: "AI_QUOTA_UNAVAILABLE", message: "Não foi possível verificar a cota de IA." },
       { status: 503, headers: NO_STORE }
