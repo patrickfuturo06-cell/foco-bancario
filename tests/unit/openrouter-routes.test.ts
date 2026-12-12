@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { CURATED_MODULES } from "@/content/catalog";
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { POST as explainPost } from "@/app/api/ai/explain-error/route";
@@ -248,6 +249,22 @@ describe("Rotas de IA com transporte OpenRouter simulado", () => {
     expect(body.questions[0].id).toBe(body.id + "-q1");
     expect(sentRequest().payload.reasoning.effort).toBe("high");
   });
+
+  it.each(["alternativas repetidas", "questões a menos", "flashcards a menos"])(
+    "recusa módulo com %s antes de salvá-lo", async (problem) => {
+      const lesson = structuredClone(CURATED_MODULES[0]);
+      const options = lesson.questions[0].options;
+      if (problem === "alternativas repetidas") options[1] = " " + options[0] + "  ";
+      if (problem === "questões a menos") lesson.questions.pop();
+      if (problem === "flashcards a menos") lesson.flashcards.pop();
+      fetchMock.mockResolvedValueOnce(completion(lesson));
+      const result = await generatePost(jsonRequest("generate-module", {
+        trackId: "t", subjectId: "s", subjectName: "Bancos", topic: "Crédito",
+      }));
+      expect(result.status).toBe(502);
+      expect(await result.json()).toMatchObject({ code: "AI_UPSTREAM_ERROR" });
+    },
+  );
 
   it("recusa textos excessivos antes de reservar ou encaminhar ao modelo", async () => {
     const long = "é".repeat(51_000);

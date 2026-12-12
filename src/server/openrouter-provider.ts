@@ -242,10 +242,16 @@ export async function generateModuleWithAi(input: {
 
 const lessonFormat = 'Crie 3 cartões de teoria com até 420 caracteres cada, 5 questões autorais diferentes com 5 alternativas distintas e uma correta (índice 0 a 4) e 4 flashcards. JSON {"title":"...","theoryCards":[{"title":"...","body":"...","examTrap":"..."}],"questions":[{"statement":"...","options":["...","...","...","...","..."],"correctIndex":0,"explanation":"..."}],"flashcards":[{"front":"...","back":"..."}]}';
 
+const GeneratedQuestionSchema = ModuleSchema.shape.questions.element.omit({ id: true })
+  .refine(({ options }) => {
+    const choices = options.map(option => option.normalize("NFC").trim().replace(/\s+/g, " "));
+    return !choices.includes("") && new Set(choices).size === 5;
+  });
+
 const LessonSchema = ModuleSchema.pick({ title: true }).extend({
-  theoryCards: z.array(ModuleSchema.shape.theoryCards.element.omit({ id: true })).min(2).max(5),
-  questions: z.array(ModuleSchema.shape.questions.element.omit({ id: true })).min(3).max(10),
-  flashcards: z.array(ModuleSchema.shape.flashcards.element.omit({ id: true })).min(3).max(8),
+  theoryCards: z.array(ModuleSchema.shape.theoryCards.element.omit({ id: true })).length(3),
+  questions: z.array(GeneratedQuestionSchema).length(5),
+  flashcards: z.array(ModuleSchema.shape.flashcards.element.omit({ id: true })).length(4),
 });
 
 export async function tutorWithAi(input: TutorRequest, signal: AbortSignal) {
