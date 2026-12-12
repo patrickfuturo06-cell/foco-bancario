@@ -1,0 +1,303 @@
+.root {
+  padding-bottom: 32px;
+  font-size: 16px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  caret-color: var(--accent-ink);
+}
+:global(.dark) .root {
+  color-scheme: dark;
+}
+.root * {
+  min-width: 0;
+}
+.root h1,
+.root h2,
+.root legend {
+  text-wrap: pretty;
+  letter-spacing: -0.03em;
+  font-weight: 750;
+  line-height: 1.2;
+}
+.root h1 {
+  font-size: clamp(30px, 6vw, 40px);
+}
+.root h2,
+.root .counter {
+  font-size: 22px;
+}
+.stack,
+.entry,
+.options {
+  display: grid;
+  gap: 18px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.row,
+.inline,
+.line,
+.tabs,
+.filters,
+.numbers {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.row,
+.line {
+  justify-content: space-between;
+}
+.line,
+.entry {
+  padding-block: 14px;
+  border-bottom: 1px solid var(--border);
+  width: 100%;
+  text-align: left;
+}
+.line span:first-child {
+  flex: 1 1 48%;
+}
+.line small,
+.entry small {
+  display: block;
+}
+.line b {
+  white-space: nowrap;
+}
+.root small,
+.meta,
+.root label {
+  font-size: 14px;
+  color: var(--ink-muted);
+}
+.entry {
+  gap: 8px;
+  padding-top: 0;
+  padding-bottom: 20px;
+}
+.entry .row b {
+  flex: 1;
+  font-size: 15px;
+}
+.root button,
+.root a,
+.root summary,
+.root select,
+.option {
+  cursor: pointer;
+  touch-action: manipulation;
+}
+.root button,
+.root a,
+.root summary {
+  min-height: 44px;
+  font-size: 14px;
+  font-weight: 650;
+  transition: transform 140ms var(--ease-out);
+}
+.root summary {
+  padding-block: 10px;
+}
+.root button:active:not(:disabled) {
+  transform: scale(0.97);
+}
+.root button:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+}
+.primary,
+.secondary,
+.text,
+.star,
+.root a,
+.numbers button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-radius: 10px;
+}
+.primary,
+.secondary {
+  padding: 8px 15px;
+}
+.primary {
+  background: var(--accent-ink);
+  color: var(--bg);
+}
+.secondary,
+.numbers button {
+  border: 1px solid var(--border);
+  background: var(--surface);
+}
+.root a,
+.timer,
+.root button[aria-pressed="true"] {
+  color: var(--accent-ink);
+}
+.star,
+.numbers button {
+  min-width: 44px;
+}
+.tabs {
+  border-bottom: 1px solid var(--border);
+  gap: 0 20px;
+  color: var(--ink-muted);
+}
+.tabs button {
+  position: relative;
+}
+.tabs button[aria-current] {
+  color: var(--ink);
+}
+.tabs button[aria-current]::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 -1px;
+  background: var(--accent-ink);
+  height: 3px;
+}
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  gap: 14px;
+}
+.filters {
+  align-items: end;
+}
+.filters label,
+.search {
+  flex: 1 1 190px;
+}
+.search {
+  position: relative;
+}
+.search svg {
+  position: absolute;
+  top: 14px;
+  left: 12px;
+  color: var(--ink-muted);
+}
+.root input:not([type="radio"]),
+.root select {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: 16px;
+}
+.root input[type="search"]:not([type="radio"]) {
+  padding-left: 38px;
+}
+.root input::placeholder {
+  color: var(--ink-muted);
+}
+.root label :is(select, input[type="number"]) {
+  margin-top: 5px;
+}
+.detail {
+  border-top: 1px solid var(--border);
+}
+.detail p,
+.detail label {
+  display: block;
+  margin-block: 10px;
+}
+.timer {
+  font-size: 23px;
+  font-weight: 700;
+}
+.options {
+  gap: 10px;
+}
+.options legend {
+  padding-bottom: 20px;
+  font-size: clamp(18px, 3vw, 21px);
+  line-height: 1.48;
+  letter-spacing: -0.015em;
+  white-space: pre-line;
+}
+.root .option {
+  display: grid;
+  position: relative;
+  grid-template-columns: 32px 1fr;
+  align-items: center;
+  gap: 12px;
+  font-size: 16px;
+  color: var(--ink);
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.option input {
+  position: absolute;
+  opacity: 0;
+}
+.option span {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: var(--surface-muted);
+  font-weight: 650;
+}
+.option:has(input:focus-visible) {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 3px;
+}
+.option:has(input:checked),
+.numbers button[aria-current] {
+  border-color: var(--accent-ink);
+  background: var(--accent-soft);
+}
+.option:has(input:checked) span {
+  background: var(--accent-ink);
+  color: var(--bg);
+}
+.numbers button[data-done="true"] {
+  background: var(--ink);
+  color: var(--bg);
+}
+.numbers button[aria-current] {
+  outline: 2px solid var(--accent-ink);
+  outline-offset: 1px;
+}
+@media (hover: hover) {
+  .root :is(button, a, summary):hover:not(:disabled) {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+  .root :is(.option, .star, .secondary):hover {
+    background: var(--surface-muted);
+  }
+}
+@media (max-width: 560px) {
+  .tabs {
+    gap: 0 15px;
+  }
+  .tabs button {
+    font-size: 13px;
+  }
+  .filters label {
+    flex-basis: 100%;
+  }
+  .search {
+    flex-basis: 125px;
+  }
+  .filters .secondary {
+    padding-inline: 10px;
+  }
+  .root .counter {
+    font-size: 19px;
+  }
+  .line label {
+    width: 100%;
+  }
+}
