@@ -1,8 +1,4 @@
 import { expect, test } from "@playwright/test";
-import path from "path";
-
-const SCREENSHOT_DIR =
-  "C:/Users/patri/.gemini/antigravity/brain/e3a20584-e53e-4880-97ad-0ba98985a4ca/scratch/screenshots";
 
 test("scanner IA (mock) + salvar na revisão + trilhas custom + progresso claro/escuro", async ({
   page,
@@ -50,7 +46,7 @@ test("scanner IA (mock) + salvar na revisão + trilhas custom + progresso claro/
   // 1. Scanner screen
   await page.goto("/scanner");
   await expect(page.getByRole("heading", { name: /escaneie sua questão/i })).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-04-scanner.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-04-scanner.png`), fullPage: true });
 
   await page.getByLabel(/enunciado ou dúvida/i).fill("Montante de 1000 a 10% a.m. por 2 meses");
   await page.getByRole("button", { name: /resolver passo a passo/i }).click();
@@ -61,12 +57,12 @@ test("scanner IA (mock) + salvar na revisão + trilhas custom + progresso claro/
   // 2. Revisão receives the saved Scanner flashcard
   await page.goto("/revisao");
   await expect(page.getByText(/qual a fórmula do montante em juros compostos/i)).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-05-revisao.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-05-revisao.png`), fullPage: true });
 
   // 3. Trilhas screen + create and delete custom track
   await page.goto("/trilhas");
   await expect(page.getByText("Conhecimentos Bancários")).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-06-trilhas.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-06-trilhas.png`), fullPage: true });
 
   await page.getByRole("button", { name: /nova trilha/i }).click();
   await page.getByLabel(/nome da trilha/i).fill("BASA Teste");
@@ -79,11 +75,13 @@ test("scanner IA (mock) + salvar na revisão + trilhas custom + progresso claro/
   // 4. Progresso screen + dark theme toggle check
   await page.goto("/progresso");
   await expect(page.getByRole("heading", { name: /progresso e ajustes/i })).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-07-progresso-light.png`), fullPage: true });
+  await page.getByRole("button", { name: /^claro$/i }).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-07-progresso-light.png`), fullPage: true });
 
   await page.getByRole("button", { name: /^escuro$/i }).click();
   await expect(page.locator("html")).toHaveClass(/dark/);
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-08-progresso-dark.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-08-progresso-dark.png`), fullPage: true });
 
   const overflowDark = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1

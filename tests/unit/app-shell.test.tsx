@@ -7,14 +7,16 @@ vi.mock("next/navigation", () => ({
 }));
 
 describe("AppShell (navegação enxuta e ocultação no Modo Foco)", () => {
-  it("exibe os 4 destinos e o botão central Scanner quando fora do Modo Foco", () => {
+  it("destaca a página atual e oferece os cinco destinos em uma única navegação", () => {
     render(
       <AppShell focusMode={false}>
         <div>Conteúdo principal</div>
       </AppShell>
     );
 
-    expect(screen.getAllByRole("link", { name: /agora/i }).length).toBeGreaterThan(0);
+    expect(screen.getAllByRole("navigation")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: "Agora" })).toHaveAttribute("aria-current", "page");
+    expect(screen.getByRole("link", { name: /escanear/i })).toHaveAttribute("href", "/scanner");
     expect(screen.getAllByRole("link", { name: /trilhas/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /revisão/i }).length).toBeGreaterThan(0);
     expect(screen.getAllByRole("link", { name: /progresso/i }).length).toBeGreaterThan(0);
@@ -33,7 +35,7 @@ describe("AppShell (navegação enxuta e ocultação no Modo Foco)", () => {
     expect(screen.queryByRole("link", { name: /scanner|escanear/i })).not.toBeInTheDocument();
   });
 
-  it("exibe a meta configurada via goalLabel no cabeçalho da barra lateral", () => {
+  it("exibe a meta configurada via goalLabel no cabeçalho", () => {
     render(
       <AppShell focusMode={false} goalLabel="1h30">
         <div>Rota secundária</div>

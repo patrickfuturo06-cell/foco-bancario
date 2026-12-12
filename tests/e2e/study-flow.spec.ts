@@ -1,8 +1,4 @@
 import { expect, test } from "@playwright/test";
-import path from "path";
-
-const SCREENSHOT_DIR =
-  "C:/Users/patri/.gemini/antigravity/brain/e3a20584-e53e-4880-97ad-0ba98985a4ca/scratch/screenshots";
 
 test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/reload -> conclusão", async ({
   page,
@@ -18,13 +14,17 @@ test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/rel
   await expect(page.getByRole("heading", { name: /seu foco de hoje/i })).toBeVisible();
   await expect(page.getByRole("button", { name: /começar bloco agora/i })).toBeVisible();
 
+  await expect(page.locator("html")).toHaveClass(/dark/);
+  await expect(page.locator('img[src="/icons/banco-foco.svg"]')).toHaveJSProperty("complete", true);
+  await expect(page.getByRole("link", {name: "Agora"})).toHaveAttribute("aria-current", "page");
+
   // Check zero horizontal overflow on Home
   const overflowHome = await page.evaluate(
     () => document.documentElement.scrollWidth > document.documentElement.clientWidth + 1
   );
   expect(overflowHome).toBe(false);
 
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-01-agora-light.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-01-agora-light.png`), fullPage: true });
 
   // Start a quick 15-min block
   await page.getByRole("button", { name: /bloco rápido/i }).click();
@@ -34,7 +34,7 @@ test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/rel
   await expect(page.getByRole("navigation")).toHaveCount(0);
   await expect(page.getByRole("link", { name: /escanear questão/i })).toHaveCount(0);
 
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-02-foco-teoria.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-02-foco-teoria.png`), fullPage: true });
 
   // Walk through micro-theory cards to reach Questions
   for (let i = 0; i < 4; i++) {
@@ -47,7 +47,7 @@ test("fluxo principal anti-dispersão: Agora -> Modo Foco (sem nav) -> pausa/rel
   }
 
   await expect(page.getByText(/questão estilo cesgranrio/i)).toBeVisible();
-  await page.screenshot({ path: path.join(SCREENSHOT_DIR, `${tag}-03-foco-questao.png`), fullPage: true });
+  await page.screenshot({ path: testInfo.outputPath(`${tag}-03-foco-questao.png`), fullPage: true });
 
   // Reload mid-block and confirm exact stage recovery
   await page.reload();

@@ -22,17 +22,17 @@
 }
 
 html.dark {
-  --bg: #141311;
-  --surface: #1e1c19;
-  --surface-muted: #282521;
-  --border: #332f2a;
-  --ink: #f5f2ec;
-  --ink-muted: #b0a89d;
+  --bg: #10191e;
+  --surface: #19252b;
+  --surface-muted: #243238;
+  --border: #344045;
+  --ink: #fcf7ec;
+  --ink-muted: #acbabd;
   --accent: #ea580c;
   --accent-hover: #f97316;
   --accent-bright: #fb923c;
   --accent-soft: rgba(249, 115, 22, 0.16);
-  --accent-ink: #fdba74;
+  --accent-ink: #ff965b;
   --success: #22c55e;
   --success-soft: rgba(34, 197, 94, 0.14);
   --danger: #f87171;
@@ -55,15 +55,6 @@ body {
   font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
   overflow-x: clip;
-}
-
-body {
-  background-image: radial-gradient(
-    75% 32% at 50% 0%,
-    rgba(249, 115, 22, 0.085) 0%,
-    rgba(249, 115, 22, 0) 100%
-  );
-  background-repeat: no-repeat;
 }
 
 .font-mono-num {

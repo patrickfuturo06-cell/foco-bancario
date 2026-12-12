@@ -39,7 +39,7 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#FAF8F4" },
-    { media: "(prefers-color-scheme: dark)", color: "#141311" },
+    { media: "(prefers-color-scheme: dark)", color: "#10191e" },
   ],
   width: "device-width",
   initialScale: 1,
@@ -51,7 +51,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${plusJakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
+    <html lang="pt-BR" className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
         <AppProvider>{children}</AppProvider>
       </body>

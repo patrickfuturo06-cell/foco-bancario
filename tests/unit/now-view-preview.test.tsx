@@ -541,7 +541,17 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
     expect(sessions[0].startedAt).toBe("2026-12-07T10:02:00.000Z");
   });
 
+  it("mostra a fila vazia, o tema inicial e o atalho da revisão", async () => {
+    render(<AppProvider><NowView /></AppProvider>);
+    await waitFor(() => expect(screen.getByRole("button", { name: /começar bloco agora/i })).toBeEnabled());
+    expect(document.documentElement).toHaveClass("dark");
+    expect(screen.getByRole("link", { name: /revisões em dia/i })).toHaveAttribute("href", "/revisao");
+    expect(screen.getByRole("button", { name: "Trocar matéria" })).toHaveAttribute("aria-expanded", "false");
+  });
+
   it("exibe singular 'falta ~1 bloco' quando resta apenas 1 bloco para a meta", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-07T10:00:00.000Z"));
     const store = createLocalStore("guest");
     await store.saveSettings({
       ...DEFAULT_USER_SETTINGS,
@@ -567,6 +577,7 @@ describe("NowView — meta diária configurada e prévia fiel do próximo bloco"
     );
 
     await waitFor(() => expect(screen.getByText("/ 60 min hoje")).toBeInTheDocument());
+    expect(screen.getByRole("progressbar")).toHaveAttribute("aria-valuetext", "40 de 60 minutos");
     expect(screen.getByText(/1 bloco concluído · falta ~1 bloco de 20 min/i)).toBeInTheDocument();
   });
 

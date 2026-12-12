@@ -84,7 +84,7 @@ export const DEFAULT_USER_SETTINGS: UserSettings = {
   dailyGoalMinutes: 120,
   blockDurationMinutes: 20,
   activeTrackId: "bancario-comercial",
-  theme: "light",
+  theme: "dark",
   updatedAt: "2026-12-04T00:00:00.000Z",
 };
 
