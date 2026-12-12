@@ -1,9 +1,10 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useContext, type ReactNode } from "react";
+import { BoardContext } from "./DeviceTools";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookOpen, ChartNoAxesColumn, House, Layers3, ScanLine } from "lucide-react";
+import { BookOpen, ChartNoAxesColumn, House, ListChecks, MessagesSquare } from "lucide-react";
 import styles from "./AppShell.module.css";
 
 interface AppShellProps {
@@ -15,10 +16,10 @@ interface AppShellProps {
 
 const destinations = [
   { href: "/", label: "Agora", icon: House },
-  { href: "/trilhas", label: "Trilhas", icon: BookOpen },
-  { href: "/revisao", label: "Revisão", icon: Layers3 },
+  { href: "/estudar", label: "Estudar", icon: BookOpen, child: "/trilhas" },
+  { href: "/questoes", label: "Questões", icon: ListChecks, child: "/revisao" },
   { href: "/progresso", label: "Progresso", icon: ChartNoAxesColumn },
-  { href: "/scanner", label: "Scanner", icon: ScanLine },
+  { href: "/professor", label: "Professor", icon: MessagesSquare, child: "/scanner" },
 ];
 
 export function AppShell({
@@ -27,6 +28,7 @@ export function AppShell({
   dueCount = 0,
   goalLabel = "2h",
 }: AppShellProps) {
+  const board = useContext(BoardContext);
   const pathname = usePathname() || "/";
   if (focusMode || pathname === "/bloco" || pathname.startsWith("/bloco/")) {
     return (
@@ -45,20 +47,19 @@ export function AppShell({
           </svg>
           Foco Bancário
         </Link>
-        <span className={styles.goal}>Cesgranrio · {goalLabel}/dia</span>
+        <span className={styles.goal}>{board.length>13?board.slice(0,12)+"…":board} · {goalLabel}/dia</span>
         <nav className={styles.nav} aria-label="Navegação principal">
-          {destinations.map(({ href, label, icon: Icon }) => (
+          {destinations.map(({ href, label, icon: Icon, child }) => (
             <Link
               key={href}
               href={href}
-              className={href === "/scanner" ? styles.scanner : undefined}
-              aria-current={pathname === href ? "page" : undefined}
-              aria-label={href === "/scanner" ? "Escanear questão com IA · Scanner" : undefined}
+              className={href === "/professor" ? styles.scanner : undefined}
+              aria-current={pathname === href || pathname === child ? "page" : undefined}
             >
               <Icon size={19} strokeWidth={1.75} aria-hidden="true" />
               <span>{label}</span>
-              {href === "/scanner" && <span>Escanear questão</span>}
-              {href === "/revisao" && dueCount > 0 && <small>{dueCount}</small>}
+              {href === "/professor" && <span>Professor IA</span>}
+              {href === "/questoes" && dueCount > 0 && <small title="Revisões pendentes">{dueCount}</small>}
             </Link>
           ))}
         </nav>

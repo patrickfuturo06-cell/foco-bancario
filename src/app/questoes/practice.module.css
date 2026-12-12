@@ -301,3 +301,11 @@
     width: 100%;
   }
 }
+.shortLabel { display:none; }
+@media(max-width: 560px) {
+  .shortLabel { display:inline; }
+  .longLabel { display:none; }
+  .tabs { gap:0; justify-content:space-between; }
+  .tabs button { font-size:clamp(11px,3.25vw,14px); }
+  .inline input[type="checkbox"] { width:18px; height:18px; accent-color:var(--accent); }
+}

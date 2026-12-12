@@ -2,12 +2,14 @@
 
 import { AppShell } from "@/components/AppShell";
 import { useApp } from "@/components/AppProvider";
+import { WeeklyReport } from "@/components/WeeklyReport";
 import { ProgressView } from "@/components/ProgressView";
 import { formatGoalDuration } from "@/domain/study-engine";
 
 export default function ProgressoPage() {
   const {
     dailyStats,
+    scopeKey,
     settings,
     catalog,
     attempts,
@@ -37,6 +39,7 @@ export default function ProgressoPage() {
     >
       <ProgressView
         stats={dailyStats}
+        report={<WeeklyReport key={scopeKey} />}
         settings={settings}
         subjects={activeTrack.subjects}
         modules={catalog.modules.filter((m) => m.trackId === activeTrack.id)}

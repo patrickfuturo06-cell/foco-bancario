@@ -1,6 +1,8 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { accuracySplit } from "@/domain/planner";
+import { useState, type FormEvent, type ReactNode } from "react";
 import {
   Cloud,
   CloudOff,
@@ -26,6 +28,7 @@ import type {
 
 interface ProgressViewProps {
   stats: DailyStats;
+  report?: ReactNode;
   settings: UserSettings;
   subjects: Subject[];
   modules: Module[];
@@ -45,11 +48,12 @@ interface ProgressViewProps {
   onMergeGuest: () => Promise<number>;
 }
 
-const GOAL_OPTIONS = [60, 90, 120, 150, 180] as const;
+const GOAL_OPTIONS = [15, 30, 60, 90, 120, 150, 180] as const;
 const BLOCK_OPTIONS: BlockDuration[] = [15, 20, 25, 30];
 
 export function ProgressView({
   stats,
+  report,
   settings,
   subjects,
   modules,
@@ -104,6 +108,8 @@ export function ProgressView({
       } else {
         setMergeFeedback("Confirme sua conta online antes de mesclar os dados locais.");
       }
+    } catch (error) {
+      setMergeFeedback(error instanceof Error && error.message.includes("simulado") ? error.message : "Não foi possível concluir a mesclagem. Confira o armazenamento e tente novamente.");
     } finally {
       setMerging(false);
     }
@@ -126,6 +132,7 @@ export function ProgressView({
         </Badge>
       </header>
 
+      {report}
       {/* 14-day consistency chart */}
       <Card className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-2">
@@ -180,6 +187,7 @@ export function ProgressView({
       {/* Accuracy by subject */}
       <Card className="flex flex-col gap-4">
         <h2 className="text-base font-bold text-[var(--ink)]">Desempenho por matéria</h2>
+        <p className="text-xs text-[var(--ink-muted)]">Mapa da trilha ativa. Cada faixa mostra os acertos gerais. Veja abaixo os resultados da primeira tentativa e das repetições.</p>
         <div className="flex flex-col gap-3">
           {subjects.map((subject) => {
             const m = calculateSubjectMastery(
@@ -189,6 +197,8 @@ export function ProgressView({
               reviews,
               completedModuleIds
             );
+            const mine = modules.filter(mod=>mod.subjectId===subject.id);
+            const split = accuracySplit(attempts.filter(a=>mine.some(mod=>a.moduleId===mod.id)));
             const isWeak = m.accuracyPercent !== null && m.accuracyPercent < 65;
             return (
               <div key={subject.id} className="flex flex-col gap-1.5">
@@ -208,6 +218,10 @@ export function ProgressView({
                   max={100}
                   label={`Acerto em ${subject.name}`}
                 />
+                <div className="flex items-center flex-wrap justify-between gap-1 text-xs text-[var(--ink-muted)]">
+                  <span>Inéditas {split.first===null?"—":split.first+"%"} · Repetições {split.repeat===null?"—":split.repeat+"%"} · {m.completedModules}/{m.totalModules} aulas</span>
+                  <Link className="py-2 text-[var(--accent-ink)] font-semibold" href={"/questoes?materia="+encodeURIComponent(subject.id)}>Treinar →</Link>
+                </div>
               </div>
             );
           })}
@@ -225,6 +239,8 @@ export function ProgressView({
               <button
                 key={mins}
                 type="button"
+                aria-label={`Meta de ${mins} min`}
+                aria-pressed={settings.dailyGoalMinutes === mins}
                 onClick={() => onUpdateSettings({ dailyGoalMinutes: mins })}
                 className={cn(
                   "pressable rounded-full px-4 min-h-10 text-xs font-bold font-mono-num cursor-pointer",
@@ -246,6 +262,7 @@ export function ProgressView({
               <button
                 key={mins}
                 type="button"
+                aria-pressed={settings.blockDurationMinutes === mins}
                 onClick={() => onUpdateSettings({ blockDurationMinutes: mins })}
                 className={cn(
                   "pressable rounded-full px-4 min-h-10 text-xs font-bold font-mono-num cursor-pointer",
@@ -307,6 +324,7 @@ export function ProgressView({
           </Badge>
         </div>
 
+        <p className="text-xs text-[var(--ink-muted)]">Editais, biblioteca, favoritos, causas de erro, histórico de simulados e metas semanais ficam neste navegador. A sincronização de estudos inclui as tentativas e o tempo registrado.</p>
         {!supabaseConfigured ? (
           <p className="text-sm text-[var(--ink-muted)]">
             Modo 100% local ativo. Quando conectar seu Supabase pessoal nas variáveis de ambiente, você poderá entrar aqui para sincronizar celular e computador.
@@ -333,7 +351,7 @@ export function ProgressView({
               <div className="rounded-2xl bg-[var(--accent-soft)] p-3.5 flex flex-wrap items-center justify-between gap-3">
                 <span className="text-xs font-semibold text-[var(--accent-ink)]">
                   {accountConfirmed
-                    ? "Há estudos salvos localmente antes do login. Deseja mesclar na sua conta?"
+                    ? "Há estudos de visitante. Mesclar move também os materiais locais para este perfil e mantém suas preferências em caso de conflito."
                     : "Há estudos locais de convidado. Confirme sua conta online antes de mesclar."}
                 </span>
                 <Button

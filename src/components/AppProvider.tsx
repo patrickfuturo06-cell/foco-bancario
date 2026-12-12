@@ -39,6 +39,7 @@ import {
   type UserSettings,
 } from "@/domain/types";
 import { createLocalStore, type LocalStore, type StoreScope } from "@/storage/local-store";
+import { hasGuestPersonal, moveGuestPersonal } from "@/storage/device-store";
 import { createBrowserSupabaseClient, getSupabaseConfig } from "@/sync/supabase-client";
 import { createSupabaseSyncTransport, syncWithCloud } from "@/sync/sync-coordinator";
 
@@ -380,7 +381,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
       }
 
       if (nextUser) {
-        const guestHas = await createLocalStore("guest").hasAnyData();
+        const guestHas = await createLocalStore("guest").hasAnyData() || await hasGuestPersonal();
         if (!mountedRef.current || epoch !== scopeEpochRef.current) {
           return null;
         }
@@ -540,7 +541,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
             setUser(verifiedUser);
             setAuthState("confirmed");
             setAuthNotice(null);
-            const guestHas = await createLocalStore("guest").hasAnyData();
+            const guestHas = await createLocalStore("guest").hasAnyData() || await hasGuestPersonal();
             if (!mountedRef.current || expectedEpoch !== scopeEpochRef.current) {
               return null;
             }
@@ -1399,7 +1400,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }
 
     const guestStore = createLocalStore("guest");
-    const count = await guestStore.mergeGuestIntoUser(confirmed.id);
+    const personal = await moveGuestPersonal(confirmed.id);
+    if (!mountedRef.current || epoch !== scopeEpochRef.current) return 0;
+    const count = personal + await guestStore.mergeGuestIntoUser(confirmed.id);
     if (!mountedRef.current || epoch !== scopeEpochRef.current) {
       return 0;
     }

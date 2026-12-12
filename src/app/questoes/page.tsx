@@ -181,6 +181,7 @@ function Questions({ params }: { params: URLSearchParams }) {
   const [mode, setMode] = useState<(typeof modes)[number]>(minutes ? "Personalizado" : "Rápido");
   const [filters, setFilters] = useState<Filters>({ subjectId: params.get("materia") ?? "" });
   const [reasonFilter, setReasonFilter] = useState("");
+  const [recentOnly, setRecentOnly] = useState(false);
   const [duration, setDuration] = useState(String(minutes ?? 20));
   const [size, setSize] = useState(String(minutes ? (minutes / 5) * 3 : 10));
   const [limit, setLimit] = useState(10);
@@ -202,13 +203,36 @@ function Questions({ params }: { params: URLSearchParams }) {
   const star = (id: string) => setBook((prev) => ({ ...prev, favorites: toggle(prev.favorites, id) }));
   const reason = (id: string, value: string) =>
     setBook((prev) => ({ ...prev, reasons: { ...prev.reasons, [id]: value } }));
-  const update = (run: Run) => setBook((prev) => ({ ...prev, active: run }));
-  function complete(run: Run) {
-    setBook((prev) => ({
-      ...prev,
-      active: null,
-      history: [run, ...prev.history.filter((r) => r.id !== run.id)].slice(0, 20),
-    }));
+  const update = (run: Run) =>
+    setBook((prev) => {
+      if (!active) return prev.active ? prev : { ...prev, active: run };
+      const latest = prev.active;
+      if (!latest || latest.id !== run.id || latest.end) return prev;
+      const id = active.items[active.index].id;
+      const answers = { ...latest.answers };
+      if (run.answers[id] !== active.answers[id]) {
+        if (run.answers[id] == null) delete answers[id];
+        else answers[id] = run.answers[id];
+      }
+      const flagged =
+        run.flagged.includes(id) === active.flagged.includes(id)
+          ? latest.flagged
+          : [...latest.flagged.filter((x) => x !== id), ...run.flagged.filter((x) => x === id)];
+      return { ...prev, active: { ...latest, answers, flagged, index: run.index, end: run.end } };
+    }, Boolean(run.end));
+  async function complete(run: Run) {
+    const saved = await setBook(
+      (prev) =>
+        prev.active?.id !== run.id
+          ? prev
+          : {
+              ...prev,
+              active: null,
+              history: [run, ...prev.history.filter((r) => r.id !== run.id)].slice(0, 20),
+            },
+      true,
+    );
+    if (!saved) throw Error("Falha ao salvar o resultado.");
     setResult(run);
   }
 
@@ -254,6 +278,16 @@ function Questions({ params }: { params: URLSearchParams }) {
 
   const isMock = section === "Simulados";
   const errors = section === "Caderno de erros";
+  const weekStart = new Date();
+  weekStart.setHours(0, 0, 0, 0);
+  weekStart.setDate(weekStart.getDate() - 6);
+  const lastError = (row: BankRow) =>
+    row.history.find(
+      (a) =>
+        !a.isCorrect &&
+        (!recentOnly || new Date(a.answeredAt) >= weekStart) &&
+        (!reasonFilter || reasons[a.id] === reasonFilter),
+    );
   const official = isMock && mode === "Modo prova";
   const fixedPerformance = isMock && (mode === "Erros pendentes" || mode === "Inéditas");
   const available = filterBank(
@@ -261,10 +295,13 @@ function Questions({ params }: { params: URLSearchParams }) {
     fixedPerformance ? { ...filters, performance: mode } : filters,
   ).filter((row) => {
     if (section === "Favoritas") return favorites.includes(row.id);
-    if (errors)
-      return row.history.some((a) => !a.isCorrect && (!reasonFilter || reasons[a.id] === reasonFilter));
+    if (errors) return Boolean(lastError(row));
     return true;
   });
+  if (errors)
+    available.sort(
+      (a, b) => Date.parse(lastError(b)!.answeredAt) - Date.parse(lastError(a)!.answeredAt),
+    );
   const requested = official ? (exam?.subjects.reduce((sum, r) => sum + r.count, 0) ?? 0) : Number(size);
   const count = official ? requested : Math.min(requested, available.length);
   const time = official ? (exam?.minutes ?? 0) : Number(duration);
@@ -290,6 +327,7 @@ function Questions({ params }: { params: URLSearchParams }) {
   function clear() {
     change({});
     setReasonFilter("");
+    setRecentOnly(false);
   }
   function configure() {
     setSection("Simulados");
@@ -322,15 +360,24 @@ function Questions({ params }: { params: URLSearchParams }) {
               {sections.map((name) => (
                 <button
                   key={name}
+                  aria-label={name}
                   aria-current={section === name ? "page" : undefined}
                   onClick={() => {
                     setSection(name);
                     setLimit(10);
                     setReasonFilter("");
+                    setRecentOnly(false);
                     if (name !== section) setFilters({ subjectId: filters.subjectId });
                   }}
                 >
-                  {name}
+                  {name === "Caderno de erros" ? (
+                    <>
+                      <span className={s.longLabel}>Caderno de erros</span>
+                      <span className={s.shortLabel}>Erros</span>
+                    </>
+                  ) : (
+                    name
+                  )}
                 </button>
               ))}
             </nav>
@@ -388,6 +435,14 @@ function Questions({ params }: { params: URLSearchParams }) {
                       Inclui erros já corrigidos. Filtre por “Erros pendentes” para ver só os que ainda
                       precisa acertar.
                     </p>
+                    <label className={s.inline}>
+                      <input
+                        type="checkbox"
+                        checked={recentOnly}
+                        onChange={(e) => setRecentOnly(e.target.checked)}
+                      />
+                      Somente erros dos últimos 7 dias
+                    </label>
                     <Choices
                       label="Filtrar por motivo"
                       value={reasonFilter}
@@ -407,7 +462,7 @@ function Questions({ params }: { params: URLSearchParams }) {
                     <span role="status">
                       {available.length} {available.length === 1 ? "questão" : "questões"}
                     </span>
-                    {(Object.values(filters).some(Boolean) || reasonFilter) && (
+                    {(Object.values(filters).some(Boolean) || reasonFilter || recentOnly) && (
                       <button className={s.text} onClick={clear}>
                         Limpar filtros
                       </button>

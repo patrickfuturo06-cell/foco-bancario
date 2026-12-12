@@ -195,7 +195,8 @@ export function grade(rows: Item[], answers: Answers, rules: Rules = [], minimum
   });
   const points = subjects.reduce((n, s) => n + s.hits * s.weight, 0);
   const possible = subjects.reduce((n, s) => n + s.total * s.weight, 0);
-  const percent = possible ? (100 * points) / possible : 0;
+  // Elimina o erro binário de pesos como 0,1 + 0,2 no limite de aprovação.
+  const percent = possible ? Number(((100 * points) / possible).toFixed(10)) : 0;
   return {
     correct: rows.filter(correct).length,
     blank: rows.filter((q) => answers[q.id] == null).length,

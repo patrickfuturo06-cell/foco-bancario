@@ -93,8 +93,9 @@ describe("Rotas /bloco e /bloco/[sessionId] — retomada de questões após relo
     const firstRender = renderPage();
     await screen.findByText(q1.statement);
 
-    const q1Buttons = screen.getAllByRole("button").filter((btn) => /^[A-E]/.test(btn.textContent ?? ""));
-    fireEvent.click(q1Buttons[q1.correctIndex]);
+    const chosen = () => screen.getByText(q1.options[q1.correctIndex]).closest("button")!;
+    const initialLabel = chosen().textContent;
+    fireEvent.click(chosen());
     fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
 
     await screen.findByText(/acertou!/i);
@@ -115,19 +116,16 @@ describe("Rotas /bloco e /bloco/[sessionId] — retomada de questões após relo
     expect(screen.getByText(/acertou!/i)).toBeInTheDocument();
     expect(screen.getByText(q1.explanation)).toBeInTheDocument();
 
-    const reloadedQ1Buttons = screen
-      .getAllByRole("button")
-      .filter((btn) => /^[A-E]/.test(btn.textContent ?? ""));
-    expect(reloadedQ1Buttons[q1.correctIndex]).toBeDisabled();
-    expect(reloadedQ1Buttons[q1.correctIndex]).toHaveAttribute("aria-pressed", "true");
+    expect(chosen()).toBeDisabled();
+    expect(chosen()).toHaveAttribute("aria-pressed", "true");
+    expect(chosen().textContent).toBe(initialLabel);
 
     // Avança para Q2, erra propositalmente e conclui o flashcard -> acerto deve ser 50% (1/2)
     fireEvent.click(screen.getByRole("button", { name: /próxima questão/i }));
     await screen.findByText(q2.statement);
 
     const wrongIndex = (q2.correctIndex + 1) % 5;
-    const q2Buttons = screen.getAllByRole("button").filter((btn) => /^[A-E]/.test(btn.textContent ?? ""));
-    fireEvent.click(q2Buttons[wrongIndex]);
+    fireEvent.click(screen.getByText(q2.options[wrongIndex]));
     fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
     await screen.findByRole("button", { name: /ir para revisão/i });
     fireEvent.click(screen.getByRole("button", { name: /ir para revisão/i }));
@@ -141,6 +139,8 @@ describe("Rotas /bloco e /bloco/[sessionId] — retomada de questões após relo
 
     const finalAttempts = (await store.getQuestionAttempts()).filter((a) => a.sessionId === sessionId);
     expect(finalAttempts).toHaveLength(2);
+    expect(finalAttempts.find(a=>a.questionId===q1.id)?.selectedOption).toBe(q1.correctIndex);
+    expect(finalAttempts.find(a=>a.questionId===q2.id)?.selectedOption).toBe(wrongIndex);
     const persistedSession = (await store.getSessions()).find((s) => s.id === sessionId);
     expect(persistedSession?.status).toBe("completed");
 

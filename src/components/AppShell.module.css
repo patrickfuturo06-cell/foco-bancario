@@ -34,6 +34,7 @@
   font-size: 11px;
 }
 
+
 .nav {
   flex: 1;
   align-self: stretch;
@@ -96,7 +97,8 @@
   .header { min-height: 64px; justify-content: space-between; gap: 12px; }
   .brand { gap: 7px; font-size: clamp(15px, 4.6vw, 18px); }
   .brand svg { width: 27px; }
-  .goal { position: static; text-align: right; text-wrap: balance; }
+  .goal { position: static; text-align: right; text-wrap: balance; min-width:0; overflow-wrap:anywhere; }
+
   .nav {
     position: fixed;
     z-index: 40;

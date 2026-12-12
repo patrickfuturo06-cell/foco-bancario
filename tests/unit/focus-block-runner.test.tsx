@@ -616,3 +616,20 @@ it.each([
     vi.useRealTimers();
   }
 });
+it("na retomada avança pelos IDs e dispensa um cartão reagendado fora do bloco", async()=>{
+  const flashcards=sampleModule.flashcards.slice(0,2);
+  const save=vi.fn().mockResolvedValue(undefined);
+  const rate=vi.fn().mockResolvedValue(undefined);
+  render(<FocusBlockRunner session={{...makeSession(),currentStage:"flashcards",
+    itemSnapshot:{theoryCardIds:[], questionIds:[], flashcardIds:flashcards.map(f=>f.id)}}}
+    modules={CURATED_MODULES} subjectName="Conhecimentos Bancários" aiAvailable={false}
+    reviews={[{id:"flashcard:"+flashcards[0].id,itemId:flashcards[0].id,itemType:"flashcard",subjectId:sampleModule.subjectId,
+      moduleId:sampleModule.id, frontOverride:null, backOverride:null, repetitions:1,intervalDays:4,easeFactor:2.5,dueAt:"2099-01-01T00:00:00Z",lastRating:"easy",updatedAt:"2026-12-04T13:00:00Z",deletedAt:null}]}
+    onSaveSession={save} onRecordAttempt={vi.fn()} onRateReview={rate} onFlushSeconds={vi.fn()} onExit={vi.fn()}/>);
+  expect(screen.queryByText(flashcards[0].front)).toBeNull();
+  fireEvent.click(screen.getByRole("button",{name:/mostrar resposta/i}));
+  fireEvent.click(screen.getByRole("button",{name:/dominei/i}));
+  expect(await screen.findByText(/bloco concluído/i)).toBeInTheDocument();
+  expect(rate).toHaveBeenCalledTimes(1);
+  expect(rate.mock.calls[0][0].itemId).toBe(flashcards[1].id);
+});

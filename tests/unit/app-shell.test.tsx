@@ -16,11 +16,10 @@ describe("AppShell (navegação enxuta e ocultação no Modo Foco)", () => {
 
     expect(screen.getAllByRole("navigation")).toHaveLength(1);
     expect(screen.getByRole("link", { name: "Agora" })).toHaveAttribute("aria-current", "page");
-    expect(screen.getByRole("link", { name: /escanear/i })).toHaveAttribute("href", "/scanner");
-    expect(screen.getAllByRole("link", { name: /trilhas/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /revisão/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /progresso/i }).length).toBeGreaterThan(0);
-    expect(screen.getAllByRole("link", { name: /scanner|escanear/i }).length).toBeGreaterThan(0);
+    expect(screen.getByRole("navigation").querySelectorAll("a")).toHaveLength(5);
+    for (const [name, href] of [["Estudar","/estudar"],["Questões","/questoes"],["Professor","/professor"],["Progresso","/progresso"]]) {
+      expect(screen.getByRole("link", {name: new RegExp(name)})).toHaveAttribute("href", href);
+    }
   });
 
   it("oculta completamente a barra de navegação e o botão Scanner durante o Modo Foco", () => {

@@ -443,8 +443,7 @@ describe("AppProvider — abertura offline com sessão local, isolamento e segur
 
     // Tentar destravar erro com IA no bloco não dispara POST /api/ai/explain-error e sinaliza indisponibilidade
     const runnerBox = within(screen.getByTestId("runner-box"));
-    const optButtons = runnerBox.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    fireEvent.click(optButtons[(explainQuestion.correctIndex + 1) % 5]);
+    fireEvent.click(runnerBox.getByText(explainQuestion.options[(explainQuestion.correctIndex + 1) % 5]));
     fireEvent.click(runnerBox.getByRole("button", { name: /confirmar resposta/i }));
     await runnerBox.findByText(/gabarito: letra/i);
     expect(runnerBox.getByText(/indisponível no modo offline ou sem confirmação online/i)).toBeInTheDocument();
@@ -824,8 +823,7 @@ describe("AppProvider — abertura offline com sessão local, isolamento e segur
     fireEvent.click(screen.getByRole("button", { name: /gerar e salvar módulo/i }));
 
     const blockZone = within(screen.getByTestId("block-zone"));
-    const qBtns = blockZone.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    fireEvent.click(qBtns[(q1.correctIndex + 1) % 5]);
+    fireEvent.click(blockZone.getByText(q1.options[(q1.correctIndex + 1) % 5]));
     fireEvent.click(blockZone.getByRole("button", { name: /confirmar resposta/i }));
     await blockZone.findByRole("button", { name: /destravar erro com ia/i });
     fireEvent.click(blockZone.getByRole("button", { name: /destravar erro com ia/i }));
@@ -1049,8 +1047,7 @@ describe("AppProvider — abertura offline com sessão local, isolamento e segur
     await ds.findByRole("alert");
 
     const dr = within(screen.getByTestId("direct-runner"));
-    const btns = dr.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    fireEvent.click(btns[(q1.correctIndex + 1) % 5]);
+    fireEvent.click(dr.getByText(q1.options[(q1.correctIndex + 1) % 5]));
     fireEvent.click(dr.getByRole("button", { name: /confirmar resposta/i }));
     await dr.findByRole("button", { name: /destravar erro com ia/i });
     fireEvent.click(dr.getByRole("button", { name: /destravar erro com ia/i }));
@@ -1102,8 +1099,7 @@ describe("AppProvider — abertura offline com sessão local, isolamento e segur
     fireEvent.click(screen.getByRole("button", { name: /gerar e salvar módulo/i }));
 
     const rb = within(screen.getByTestId("race-block"));
-    const rBtns = rb.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    fireEvent.click(rBtns[(q1.correctIndex + 1) % 5]);
+    fireEvent.click(rb.getByText(q1.options[(q1.correctIndex + 1) % 5]));
     fireEvent.click(rb.getByRole("button", { name: /confirmar resposta/i }));
     await rb.findByRole("button", { name: /destravar erro com ia/i });
     fireEvent.click(rb.getByRole("button", { name: /destravar erro com ia/i }));

@@ -60,7 +60,7 @@ test("tela Agora exibe meta configurada (90 min) e prévia real para 30 min sem 
   await page.goto("/progresso");
   await expect(page.getByRole("heading", { name: /progresso e ajustes/i })).toBeVisible();
 
-  await page.getByRole("button", { name: "90 min", exact: true }).click();
+  await page.getByRole("button", { name: "Meta de 90 min", exact: true }).click();
   await expect
     .poll(async () => {
       const s = await readGuestKv<{ dailyGoalMinutes?: number }>(page, "user_settings");
@@ -277,7 +277,7 @@ test("trilha personalizada vazia não empresta conteúdo nem abre bloco", async 
     .toMatch(/^track-/);
 
   await page.getByRole("link", { name: "Agora", exact: true }).filter({ visible: true }).click();
-  await expect(page.getByText("Trilha Fictícia Vazia", { exact: true })).toBeVisible();
+  await expect(page.locator('footer a[href="/trilhas"]')).toContainText("Trilha Fictícia Vazia");
   await expect(page.getByTestId("preview-theory-count")).toHaveText("0 cartões");
   await expect(page.getByTestId("preview-questions-count")).toHaveText("0 questões");
   await expect(page.getByTestId("preview-flashcards-count")).toHaveText("0 cards");

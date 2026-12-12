@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { JetBrains_Mono, Plus_Jakarta_Sans } from "next/font/google";
 import { AppProvider } from "@/components/AppProvider";
+import { DeviceTools } from "@/components/DeviceTools";
 import "./globals.css";
 
 const plusJakarta = Plus_Jakarta_Sans({
@@ -53,7 +54,7 @@ export default function RootLayout({
   return (
     <html lang="pt-BR" className={`dark ${plusJakarta.variable} ${jetbrainsMono.variable}`} suppressHydrationWarning>
       <body className="min-h-dvh antialiased">
-        <AppProvider>{children}</AppProvider>
+        <AppProvider><DeviceTools>{children}</DeviceTools></AppProvider>
       </body>
     </html>
   );

@@ -107,6 +107,16 @@ function FocusBlockRunnerInner({
   onExit,
   onStartQuickReview,
 }: FocusBlockRunnerProps) {
+  // Revalidar só na montagem evita remover o próprio cartão durante a avaliação.
+  // Preservar o prefixo concluído mantém o índice do próximo item nos checkpoints.
+  const [reviewIds] = useState(() => {
+    const ids=session.itemSnapshot.flashcardIds;
+    if(session.status!=="in_progress")return ids;
+    const done=session.currentStage==="flashcards"?session.stageIndex:0;
+    const now=Date.now();
+    const blocked=new Set(reviews.filter(r=>r.deletedAt || Date.parse(r.dueAt)>now).map(r=>r.itemId));
+    return ids.filter((id,i)=>i<done || !blocked.has(id));
+  });
   // Resolve snapshot items cleanly into maps
   const { theoryCards, questions, flashcards } = useMemo(() => {
     const { subjectModules, reviewCards } = getBlockContent(
@@ -143,14 +153,14 @@ function FocusBlockRunnerInner({
       questions: session.itemSnapshot.questionIds
         .map((id) => questionMap.get(id))
         .filter((x): x is { question: Question; moduleId: string } => Boolean(x)),
-      flashcards: session.itemSnapshot.flashcardIds
+      flashcards: reviewIds
         .map((id) => flashcardMap.get(id))
         .filter(
           (x): x is { card: Flashcard; itemType: ReviewItem["itemType"]; moduleId: string | null } =>
             Boolean(x)
         ),
     };
-  }, [modules, reviews, session.itemSnapshot, session.subjectId, session.trackId]);
+  }, [modules, reviews, reviewIds, session.itemSnapshot, session.subjectId, session.trackId]);
   const totalSteps = theoryCards.length + questions.length + flashcards.length;
   const hasBlockMaterial = totalSteps > 0;
 
@@ -263,6 +273,7 @@ function FocusBlockRunnerInner({
         }
         const nextSession: StudySession = {
           ...sessionRef.current,
+          itemSnapshot:{...sessionRef.current.itemSnapshot,flashcardIds:reviewIds},
           activeSeconds: activeSecondsRef.current,
           currentStage: stageRef.current,
           stageIndex: stageIndexRef.current,
@@ -280,7 +291,7 @@ function FocusBlockRunnerInner({
       });
     checkpointQueueRef.current = run.catch(() => undefined);
     return run;
-  }, []);
+  }, [reviewIds]);
 
   const flushAndPersistSequentially = useCallback(
     async (explicitEndIso?: string) => {
@@ -760,6 +771,15 @@ function FocusBlockRunnerInner({
         </section>
       </div>
     );
+  }
+
+  if (stage==="flashcards" && !currentFlashcardEntry && session.itemSnapshot.flashcardIds.length>0) {
+    return <Card className="flex flex-col items-center gap-4">
+      <h1>Revisões em dia</h1>
+      <p>Os cartões restantes já foram revisados ou removidos.</p>
+      <Button disabled={finishing} onClick={finishBlock}>Concluir bloco</Button>
+      {actionError && <p role="alert">{actionError}</p>}
+    </Card>;
   }
 
   if (!hasBlockMaterial) {

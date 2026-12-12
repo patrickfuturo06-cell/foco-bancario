@@ -155,3 +155,5 @@
   .meta > span + span::before { margin-right: 5px; }
   .metric > svg { display: none; }
 }
+.footer a { padding-block: 9px; }
+.footer a:hover { color: var(--accent-ink); }

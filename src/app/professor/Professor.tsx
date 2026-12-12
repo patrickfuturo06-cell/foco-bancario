@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { useDeviceState } from "@/storage/use-device-state";
 import Link from "next/link";
 import { ScanLine, ArrowUp, BookOpen } from "lucide-react";
 import { useApp } from "@/components/AppProvider";
@@ -103,7 +104,9 @@ function Conversation({ mod, doc, page, track, title, content, visible }: {
   const [subjectId, setSubject] = useState(track.subjects[0].id);
   const subject = track.subjects.find(item => item.id === subjectId) ?? track.subjects[0];
   const [message, setMessage] = useState("");
-  const [history, setHistory] = useState<Turn[]>([]);
+  const [threads, setThreads, historyReady] = useDeviceState<Record<string, Turn[]>>("threads",{});
+  const key = track.id+"/"+(doc?"doc-"+doc.id:mod?"mod-"+mod.id:"free")+"/"+page;
+  const history = useMemo(()=>threads[key] ?? [],[threads,key]);
   const [lesson, setLesson] = useState<Module>();
   const thread = useRef<HTMLElement>(null);
   useEffect(() => {
@@ -122,7 +125,7 @@ function Conversation({ mod, doc, page, track, title, content, visible }: {
     const result = await ask({ mode: "chat", message: question, history: history.slice(-4),
       context: (context + details).slice(0, 16000) || undefined });
     if (result && "answer" in result) {
-      setHistory(prev => [...prev, { question, answer: result.answer }]);
+      setThreads(prev => ({...prev, [key]:[...(prev[key]??[]), { question, answer: result.answer }].slice(-30)}));
       if (question === message) setMessage("");
     }
   }
@@ -141,7 +144,7 @@ function Conversation({ mod, doc, page, track, title, content, visible }: {
         <strong>{turn.question}</strong>
         <p className={s.prose}>{turn.answer}</p>
       </article>)}
-      <button onClick={() => setHistory([])} disabled={pending}>Limpar conversa</button>
+      <button onClick={() => setThreads(prev=>({...prev,[key]:[]}))} disabled={pending}>Limpar conversa</button>
     </section>}
     <form className={s.stack} onSubmit={e => { e.preventDefault(); void send(message); }}>
       <label>Sua pergunta
@@ -149,16 +152,16 @@ function Conversation({ mod, doc, page, track, title, content, visible }: {
           placeholder="Em que situação eu uso essa regra?" onChange={e => setMessage(e.target.value)} />
       </label>
       <div className={s.actions}>
-        <button className={s.primary} type="submit" disabled={disabled || !message.trim()}>Enviar <ArrowUp aria-hidden size={16}/></button>
+        <button className={s.primary} type="submit" disabled={disabled || !historyReady || !message.trim()}>Enviar <ArrowUp aria-hidden size={16}/></button>
         {visible && !pending && <Dictation onText={t => setMessage(m => (m + " " + t).trim().slice(0, 2000))} />}
       </div>
     </form>
     {(context || history.length > 0) && <div className={s.actions}>
       {Object.entries(shortcuts).map(([label, prompt]) =>
-        <button disabled={disabled} key={label} onClick={() => send(prompt)}>{label}</button>)}
-      {errors.length > 0 && <button disabled={disabled} onClick={() => send("Explique meus erros recentes nesta aula.", true)}>Explicar meus erros ({errors.length})</button>}
+        <button disabled={disabled || !historyReady} key={label} onClick={() => send(prompt)}>{label}</button>)}
+      {errors.length > 0 && <button disabled={disabled || !historyReady} onClick={() => send("Explique meus erros recentes nesta aula.", true)}>Explicar meus erros ({errors.length})</button>}
     </div>}
-    <p role="status">{status || "Ao enviar, o Gemini recebe a pergunta, o material selecionado e até quatro trocas anteriores. Confira as respostas. Trocar de material ou página limpa a conversa."}</p>
+    <p role="status">{status || "Ao enviar, o Gemini recebe a pergunta, o material selecionado e até quatro trocas anteriores. Confira as respostas. As últimas 30 trocas ficam neste navegador, separadas por aula ou página."}</p>
     {doc && <section className={s.section}>
       <h3>Aula a partir desta página</h3>
       <p>Gere teoria, questões e cartões com o Gemini. Revise antes de incluir em {track.name}.</p>

@@ -109,3 +109,10 @@ it("não monta prova com a mesma disciplina em duplicidade ou quantidade fracion
   expect(draw(bank, 2, false, [rules[0], rules[0]])).toEqual([]);
   expect(draw(bank, 2, false, [{ ...rules[0], count: 1.5 }])).toEqual([]);
 });
+it("aceita exatamente 50% com pesos decimais",()=>{
+  const questions=bank.slice(0,3).map((q,i)=>({...q,subjectId:String(i)}));
+  const weights=[0.3,0.1,0.2].map((weight,i)=>({subjectId:String(i),weight,count:1,minimum:0}));
+  const answers={[questions[0].id]:questions[0].correctIndex};
+  expect(grade(questions,answers,weights,50).passed).toBe(true);
+  expect(grade(questions,answers,weights,50.01).passed).toBe(false);
+});

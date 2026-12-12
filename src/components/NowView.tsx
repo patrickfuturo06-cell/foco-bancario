@@ -24,7 +24,9 @@ import {
 import { useApp } from "@/components/AppProvider";
 import { AppShell } from "@/components/AppShell";
 import styles from "./NowView.module.css";
-import { formatGoalDuration, hasSnapshotItems } from "@/domain/study-engine";
+import { useDeviceState } from "@/storage/use-device-state";
+import { planForTrack, type ExamPlan } from "@/domain/planner";
+import { createBlockPlan, formatGoalDuration, hasSnapshotItems } from "@/domain/study-engine";
 import type { BlockDuration } from "@/domain/types";
 
 const subjectIcons: Record<string, typeof BookOpen> = {
@@ -63,8 +65,9 @@ export function NowView() {
     dailyStats,
     dueReviews,
     inProgressSession,
-    recommendation,
-    recommendedSnapshot,
+    recommendation: original,
+    recommendedSnapshot: originalItems,
+    attempts, sessions, reviews,
     user,
     accountConfirmed,
     authNotice,
@@ -81,6 +84,15 @@ export function NowView() {
   const activeTrack =
     catalog.tracks.find((t) => t.id === settings.activeTrackId) ?? catalog.tracks[0];
 
+  const [saved] = useDeviceState<ExamPlan|null>("exam",null);
+  const exam = saved?.trackId === activeTrack.id ? saved : null;
+  const preferred = exam && !inProgressSession
+    ? planForTrack(exam, activeTrack, catalog.modules, attempts, sessions, dailyStats.todayDate, 1)[0]?.subjectId
+    : undefined;
+  const {recommendation, snapshot:recommendedSnapshot} = preferred
+    ? createBlockPlan({track:activeTrack,modules:catalog.modules,sessions,attempts,reviews,nowIso:new Date().toISOString(),duration:settings.blockDurationMinutes,preferredSubjectId:preferred})
+    : {recommendation:original,snapshot:originalItems};
+
   const handleStart = async (opts?: { duration?: BlockDuration; subjectId?: string }) => {
     if (starting || !ready) return;
     setStarting(true);
@@ -88,7 +100,7 @@ export function NowView() {
     try {
       const session = await startRecommendedBlock({
         duration: opts?.duration ?? settings.blockDurationMinutes,
-        subjectId: opts?.subjectId ?? null,
+        subjectId: opts?.subjectId ?? preferred ?? null,
       });
       if (session) {
         router.push(`/bloco?id=${session.id}`);
@@ -279,7 +291,9 @@ export function NowView() {
       )}
       {authNotice && <p role="status" className={styles.notice}>{authNotice}</p>}
       <footer className={styles.footer}>
-        <span>{activeTrack.name}</span>
+        <Link href="/trilhas">Trilhas · {activeTrack.name}</Link>
+        <Link href="/estudar">{exam?.name ?? "Planejar meu dia"} →</Link>
+        <Link href="/scanner">Escanear questão</Link>
         <span>{synced && <CloudCheck size={16} aria-hidden="true" />}{syncLabel}</span>
       </footer>
     </AppShell>

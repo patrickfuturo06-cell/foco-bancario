@@ -44,7 +44,7 @@ export function Reason({ value, change }: { value?: string; change: (value: stri
       Motivo do erro
       <select value={value ?? ""} onChange={(e) => change(e.target.value)}>
         <option value="">Classificar erro</option>
-        {["Distração", "Interpretação", "Conteúdo", "Cálculo", "Falta de tempo", "Chute"].map((v) => (
+        {["Distração", "Interpretação", "Confusão entre conceitos", "Conteúdo", "Cálculo", "Falta de tempo", "Chute"].map((v) => (
           <option key={v}>{v}</option>
         ))}
       </select>
@@ -150,7 +150,7 @@ export function Quiz({
           if (!isScopeActive(scopeEpoch)) return;
           await recordAttempt(attempt);
         }
-        if (isScopeActive(scopeEpoch)) complete(run);
+        if (isScopeActive(scopeEpoch)) await complete(run);
       } catch {
         lock.current = false;
         setError(true);

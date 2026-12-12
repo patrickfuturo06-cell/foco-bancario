@@ -1,7 +1,10 @@
-const CACHE_NAME = "foco-bancario-shell-v2";
+const CACHE_NAME = "foco-bancario-shell-v3";
 const APP_SHELL = [
   "/",
   "/bloco",
+  "/estudar",
+  "/questoes",
+  "/professor",
   "/trilhas",
   "/scanner",
   "/revisao",
@@ -19,7 +22,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches.keys().then((keys) =>
-      Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)))
+      Promise.all(keys.filter((key) => key.startsWith("foco-bancario-shell-") && key !== CACHE_NAME).map((key) => caches.delete(key)))
     )
   );
   self.clients.claim();

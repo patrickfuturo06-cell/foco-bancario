@@ -14,7 +14,7 @@ let scope: AbortController;
 function init(ai = true) {
   scope = new AbortController();
   vi.mocked(useApp).mockReturnValue({
-    aiAvailable: ai, remoteAiAllowed: ai, supabaseConfigured: true,
+    ready: true, aiAvailable: ai, remoteAiAllowed: ai, supabaseConfigured: true,
     scopeEpoch: 1, scopeSignal: scope.signal, isScopeActive: () => !scope.signal.aborted,
     catalog: getEffectiveCatalog(), settings: DEFAULT_USER_SETTINGS, attempts: [], timeSlices: [],
     saveCustomModule: save, getAccessToken: async () => "session",
@@ -58,6 +58,7 @@ it("only submits the chosen page and saves exclusively after review", async () =
 it("interrupts pending requests on scope change", async () => {
   fetchMock.mockReturnValueOnce(new Promise(() => {}));
   render(<Professor materials={[]} params={new URLSearchParams()} />);
+  await waitFor(()=>expect(screen.getByRole("button", { name: "Simplificar" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Simplificar" }));
   await waitFor(() => expect(fetchMock).toHaveBeenCalledOnce());
   const signal = fetchMock.mock.calls[0][1].signal;
@@ -104,6 +105,7 @@ it("sends the previous turn but clears context when the student changes source",
   fetchMock.mockResolvedValueOnce(Response.json({ answer: "Uma explicação." }))
     .mockResolvedValueOnce(Response.json({ answer: "A segunda explicação." }));
   render(<Professor materials={[]} params={new URLSearchParams()} />);
+  await waitFor(()=>expect(screen.getByRole("button", { name: "Simplificar" })).toBeEnabled());
   fireEvent.click(screen.getByRole("button", { name: "Simplificar" }));
   await screen.findByText("Uma explicação.");
   fireEvent.click(screen.getByRole("button", { name: "Aprofundar" }));
