@@ -34,7 +34,7 @@ Veja `.env.example` para a lista completa:
 
 ## Banco Supabase pessoal
 
-1. Aplique as migrações de `supabase/migrations` em ordem de versão. Confira o histórico antes de aplicar apenas as versões pendentes. A migração `20261207180000_reserve_ai_quota.sql` restringe a escrita de consumo à função `reserve_ai_quota`. A versão `20261212141014_guard_study_versions_and_ai_usage.sql` protege dados mais recentes da sincronização e inclui o Professor na mesma cota das outras três rotas. Se o serviço de cota não estiver disponível, as rotas autenticadas retornam 503. Ao esgotar a cota retornam 429. O limite é diário em UTC e uma reserva é consumida mesmo se o provedor falhar. A comparação de versões ainda depende dos relógios dos dispositivos.
+1. Aplique as migrações de `supabase/migrations` em ordem de versão. Confira o histórico antes de aplicar apenas as versões pendentes. A migração `20261207180000_reserve_ai_quota.sql` restringe a escrita de consumo à função `reserve_ai_quota`. A versão `20261212145205_guard_study_versions_and_ai_usage.sql` protege dados mais recentes da sincronização e inclui o Professor na mesma cota das outras três rotas. Se o serviço de cota não estiver disponível, as rotas autenticadas retornam 503. Ao esgotar a cota retornam 429. O limite é diário em UTC e uma reserva é consumida mesmo se o provedor falhar. A comparação de versões ainda depende dos relógios dos dispositivos.
 2. Desative cadastro público (*Enable Sign Ups = OFF*) em Authentication e crie sua conta pessoal única.
 
 ## Verificação
