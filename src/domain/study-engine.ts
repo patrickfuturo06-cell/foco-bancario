@@ -1,4 +1,4 @@
-import { getDueReviewItems } from "./sm2";
+import { getDueReviewItems, isItemDue } from "./sm2";
 import type {
   BlockDuration,
   Module,
@@ -324,7 +324,7 @@ export function getBlockContent(
   const reviewCards = subjectReviews.filter(
     (item) =>
       (item.itemType === "flashcard" || item.itemType === "solved_question") &&
-      ((item.moduleId !== null && flashcardIds.has(item.itemId)) ||
+      (flashcardIds.has(item.itemId) ||
         Boolean(item.frontOverride && item.backOverride))
   );
 
@@ -347,8 +347,10 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
     const { subjectModules, subjectReviews, reviewCards } = getBlockContent(
       track.id, subject.id, trackModules, reviews
     );
+    const scheduled = new Set(reviewCards.map(r => r.itemId));
+    const hasNewCard = (m: Module) => m.flashcards.some(f => !scheduled.has(f.id));
     const modulesWithContent = subjectModules
-      .filter((m) => m.theoryCards.length || m.questions.length || m.flashcards.length)
+      .filter((m) => m.theoryCards.length || m.questions.length || hasNewCard(m))
       .sort((a, b) => a.order - b.order);
     const nextUnfinished = modulesWithContent.find((m) => !completedModuleIds.has(m.id)) ?? null;
     const mastery = calculateSubjectMastery(
@@ -361,8 +363,10 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
     );
     const dueCount = mastery.dueReviews;
 
-    // Prioritize higher weight, unfinished content, lower mastery, and due reviews
-    const weightScore = subject.weight * 30;
+    // A espera cresce sem teto. Mesmo com peso menor, a matéria volta ao ciclo.
+    const lastIndex = completedSessions.findIndex(s => s.subjectId === subject.id);
+    const waiting = lastIndex < 0 ? completedSessions.length : lastIndex;
+    const weightScore = subject.weight * (waiting + 1) * 30;
     const unfinishedBonus = nextUnfinished ? 25 : 0;
     const masteryGapScore = (100 - mastery.masteryPercent) * 0.4;
     const dueScore = Math.min(dueCount, 10) * 4;
@@ -374,7 +378,9 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
       mastery,
       dueCount,
       score,
-      hasMaterial: modulesWithContent.length > 0 || reviewCards.length > 0,
+      lastWasReview: completedSessions[lastIndex]?.sessionType === "review_mix",
+      hasMaterial: Boolean(nextUnfinished) || modulesWithContent.some(m => m.questions.length || hasNewCard(m))
+        || reviewCards.some(r => isItemDue(r, nowIso)),
     };
   });
 
@@ -402,7 +408,7 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
 
   const nextModule = chosen.nextUnfinished;
   const useReviewMix =
-    !nextModule || (chosen.dueCount >= DUE_REVIEW_THRESHOLD && !preferredSubjectId);
+    !nextModule || (chosen.dueCount >= DUE_REVIEW_THRESHOLD && !preferredSubjectId && !chosen.lastWasReview);
 
   if (useReviewMix) {
     let reason = `${chosen.dueCount} revisões vencidas acumuladas nesta matéria.`;
@@ -434,7 +440,7 @@ export function pickNextRecommendation(input: RecommendationInput): BlockRecomme
     title: nextModule.title,
     reason:
       chosen.subject.weight === 3
-        ? "Matéria de maior peso na banca Cesgranrio, intercalada no seu ciclo."
+        ? "Matéria de peso 3, intercalada no seu ciclo."
         : "Próximo módulo inédito selecionado para manter variedade e foco.",
     allModulesCompleted,
   };
@@ -445,44 +451,45 @@ export function buildSessionSnapshot(
   modules: Module[],
   reviews: ReviewItem[],
   attempts: QuestionAttempt[],
-  targetMinutes: BlockDuration
+  targetMinutes: BlockDuration,
+  nowIso: string = new Date().toISOString()
 ): SessionItemSnapshot {
   const { subjectModules, reviewCards } = getBlockContent(rec.trackId, rec.subjectId, modules, reviews);
 
-  const wrongQuestionIds = new Set<string>();
-  const attemptCount = new Map<string, number>();
+  const latest = new Map<string, QuestionAttempt>();
   for (const att of attempts) {
-    attemptCount.set(att.questionId, (attemptCount.get(att.questionId) ?? 0) + 1);
-    if (!att.isCorrect) wrongQuestionIds.add(att.questionId);
-    else wrongQuestionIds.delete(att.questionId);
+    const previous = latest.get(att.questionId);
+    if (!previous || Date.parse(att.answeredAt) > Date.parse(previous.answeredAt)) {
+      latest.set(att.questionId, att);
+    }
   }
 
-  const dueFlashcardIds = reviewCards
-    .sort((a, b) => Date.parse(a.dueAt) - Date.parse(b.dueAt))
-    .map((r) => r.itemId);
+  function rankQuestions(pool: Module[]) {
+    return pool.flatMap(m => m.questions.map(q => q.id)).sort((a, b) => {
+      const first = latest.get(a);
+      const second = latest.get(b);
+      if (!first || !second) return Number(Boolean(first)) - Number(Boolean(second));
+      return Number(first.isCorrect) - Number(second.isCorrect)
+        || Date.parse(first.answeredAt) - Date.parse(second.answeredAt);
+    });
+  }
+
+  // Um cartão agendado só entra pela fila de vencidos, nunca pelo catálogo.
+  const scheduled = new Set(reviewCards.map(r => r.itemId));
+  const due = getDueReviewItems(reviewCards, nowIso).map(r => r.itemId);
+  function selectCards(pool: Module[], limit: number, dueLimit: number) {
+    const fresh = pool.flatMap(m => m.flashcards.map(f => f.id)).filter(id => !scheduled.has(id));
+    return [...new Set([...due.slice(0, dueLimit), ...fresh, ...due.slice(dueLimit)])].slice(0, limit);
+  }
 
   if (rec.sessionType === "review_mix" || !rec.moduleId) {
     const targetQuestions = targetMinutes === 15 ? 4 : targetMinutes === 20 ? 5 : 7;
     const targetCards = targetMinutes === 15 ? 3 : targetMinutes === 20 ? 4 : 6;
 
-    const allQuestions = subjectModules.flatMap((m) => m.questions);
-    const rankedQuestions = [...allQuestions].sort((a, b) => {
-      const aWrong = wrongQuestionIds.has(a.id) ? 1 : 0;
-      const bWrong = wrongQuestionIds.has(b.id) ? 1 : 0;
-      if (aWrong !== bWrong) return bWrong - aWrong;
-      return (attemptCount.get(a.id) ?? 0) - (attemptCount.get(b.id) ?? 0);
-    });
-
-    const allFlashcardIds = [
-      ...dueFlashcardIds,
-      ...subjectModules.flatMap((m) => m.flashcards.map((f) => f.id)),
-    ];
-    const uniqueFlashcards = [...new Set(allFlashcardIds)];
-
     return {
       theoryCardIds: [],
-      questionIds: rankedQuestions.slice(0, targetQuestions).map((q) => q.id),
-      flashcardIds: uniqueFlashcards.slice(0, targetCards),
+      questionIds: rankQuestions(subjectModules).slice(0, targetQuestions),
+      flashcardIds: selectCards(subjectModules, targetCards, targetCards - 1),
     };
   }
 
@@ -491,52 +498,18 @@ export function buildSessionSnapshot(
     return { theoryCardIds: [], questionIds: [], flashcardIds: [] };
   }
 
-  if (targetMinutes === 15) {
-    return {
-      theoryCardIds: targetModule.theoryCards.slice(0, 3).map((t) => t.id),
-      questionIds: targetModule.questions.slice(0, 3).map((q) => q.id),
-      flashcardIds: targetModule.flashcards.slice(0, 3).map((f) => f.id),
-    };
-  }
-
-  if (targetMinutes === 20) {
-    const mergedCards = [
-      ...dueFlashcardIds.slice(0, 2),
-      ...targetModule.flashcards.map((f) => f.id),
-    ];
-    return {
-      theoryCardIds: targetModule.theoryCards.map((t) => t.id),
-      questionIds: targetModule.questions.map((q) => q.id),
-      flashcardIds: [...new Set(mergedCards)].slice(0, 4),
-    };
-  }
-
-  // 25 or 30 min: full module + extra reinforcement questions/cards from sibling modules
-  const extraCount = targetMinutes === 30 ? 3 : 2;
-  const siblingQuestions = subjectModules
-    .filter((m) => m.id !== targetModule.id)
-    .flatMap((m) => m.questions)
-    .sort((a, b) => {
-      const aWrong = wrongQuestionIds.has(a.id) ? 1 : 0;
-      const bWrong = wrongQuestionIds.has(b.id) ? 1 : 0;
-      return bWrong - aWrong;
-    });
-
-  const extraCardIds = [
-    ...dueFlashcardIds,
-    ...subjectModules.filter((m) => m.id !== targetModule.id).flatMap((m) => m.flashcards.map((f) => f.id)),
-  ];
+  const extraCount = targetMinutes === 30 ? 3 : targetMinutes === 25 ? 2 : 0;
+  const siblings = extraCount ? subjectModules.filter(m => m.id !== targetModule.id) : [];
+  const primaryQuestions = rankQuestions([targetModule]);
 
   return {
+    // A conclusão do bloco encerra o módulo. Toda a teoria precisa estar disponível aqui.
     theoryCardIds: targetModule.theoryCards.map((t) => t.id),
     questionIds: [
-      ...targetModule.questions.map((q) => q.id),
-      ...siblingQuestions.slice(0, extraCount).map((q) => q.id),
+      ...(targetMinutes === 15 ? primaryQuestions.slice(0, 3) : primaryQuestions),
+      ...rankQuestions(siblings).slice(0, extraCount),
     ],
-    flashcardIds: [...new Set([...targetModule.flashcards.map((f) => f.id), ...extraCardIds])].slice(
-      0,
-      targetMinutes === 30 ? 6 : 5
-    ),
+    flashcardIds: selectCards([targetModule, ...siblings], targetMinutes / 5, 2),
   };
 }
 
@@ -578,7 +551,8 @@ export function createBlockPlan(input: BlockPlanInput): PlannedBlock {
     input.modules,
     input.reviews,
     input.attempts,
-    input.duration
+    input.duration,
+    input.nowIso
   );
 
   return { recommendation, snapshot };

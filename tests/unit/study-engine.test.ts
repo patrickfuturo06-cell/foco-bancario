@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { rateReviewItem } from "@/domain/sm2";
 import {
   buildSessionSnapshot,
   calculateDailyStats,
@@ -78,6 +79,77 @@ const defaultSettings: UserSettings = {
 };
 
 describe("Study Engine", () => {
+  const nowIso = "2026-12-12T12:00:00Z";
+  const input = { track: sampleTrack, modules: allModules, sessions: [], attempts: [], reviews: [], nowIso };
+
+  it.each([15, 20] as const)("cobre toda a trilha em 60 blocos de %i min mesmo com erros recorrentes", (duration) => {
+    const sessions: StudySession[] = [];
+    const attempts: QuestionAttempt[] = [];
+    const reviews = new Map<string, ReviewItem>();
+    for (let i = 0; i < 60; i++) {
+      const time = new Date(Date.UTC(2026, 11, 12 + Math.floor(i / 6), 10, (i % 6) * duration)).toISOString();
+      const { recommendation: rec, snapshot } = createBlockPlan({
+        ...input, nowIso: time, sessions, attempts, reviews: [...reviews.values()], duration,
+      });
+      sessions.push({
+        ...rec, id: String(i), status: "completed", targetMinutes: duration, activeSeconds: duration * 60,
+        currentStage: "flashcards", stageIndex: 0, itemSnapshot: snapshot,
+        startedAt: time, completedAt: time, updatedAt: time,
+      });
+      snapshot.questionIds.forEach((questionId, j) => {
+        const moduleId = allModules.find(m => m.questions.some(q => q.id === questionId))!.id;
+        const isCorrect = j < snapshot.questionIds.length - 2;
+        attempts.push({ id: i + "-" + j, sessionId: String(i), moduleId, questionId, selectedOption: 1, isCorrect, answeredAt: time });
+        if (!isCorrect) {
+          reviews.set(questionId, rateReviewItem(reviews.get(questionId) ?? null, {
+            itemId: questionId, moduleId, subjectId: rec.subjectId, itemType: "question",
+          }, "again", time));
+        }
+      });
+    }
+    expect(new Set(sessions.map(s => s.moduleId).filter(Boolean)).size).toBe(18);
+    expect(new Set(attempts.map(a => a.questionId)).size).toBe(90);
+    expect(sessions.filter(s => s.subjectId === "cb").length).toBeGreaterThan(sessions.filter(s => s.subjectId === "inf").length);
+  });
+
+  it.each([15, 20, 25, 30] as const)("não antecipa cartões nem pelo catálogo em %i min", (duration) => {
+    const reviews = allModules.flatMap(m => m.flashcards.map(f => rateReviewItem(null, {
+      itemType: "flashcard", itemId: f.id, moduleId: m.id, subjectId: m.subjectId,
+    }, "easy", nowIso)));
+    const due = { ...reviews[6], dueAt: nowIso };
+    reviews[6] = due;
+    const rec = pickNextRecommendation(input);
+    for (const sessionType of ["module", "review_mix"] as const) {
+      const plan = createBlockPlan({ ...input, reviews, duration, recommendationOverride: { ...rec, sessionType } });
+      expect(plan.snapshot.flashcardIds).toEqual([due.itemId]);
+    }
+  });
+
+  it("não deixa teoria de fora em blocos rápidos e usa a última resposta cronológica para reforço", () => {
+    const lesson = makeModule("cb", 1);
+    lesson.theoryCards.push({ ...lesson.theoryCards[0], id: "final" });
+    const attempts = [1, 2, 3, 4, 1, 2].map((n, i) => ({
+      id: String(i), sessionId: String(i), moduleId: lesson.id, questionId: "cb-mod-1-q" + n,
+      selectedOption: 1, isCorrect: i !== 0 && i !== 5,
+      answeredAt: new Date(Date.parse(nowIso) + 1000 * i).toISOString(),
+    })).reverse();
+    const plan = createBlockPlan({ ...input, modules: [lesson], attempts, duration: 15 });
+    expect(plan.snapshot.theoryCardIds).toContain("final");
+    expect(plan.snapshot.questionIds.slice(0, 2)).toEqual(["cb-mod-1-q5", "cb-mod-1-q2"]);
+    const mix = createBlockPlan({ ...input, modules: [lesson], attempts, duration: 15,
+      recommendationOverride: { ...plan.recommendation, sessionType: "review_mix", moduleId: null } });
+    expect(mix.snapshot.questionIds.slice(0, 2)).toEqual(["cb-mod-1-q5", "cb-mod-1-q2"]);
+  });
+
+  it("respeita o agendamento de um cartão do catálogo mesmo se a referência do módulo está ausente", () => {
+    const itemId = allModules[0].flashcards[0].id;
+    const review = rateReviewItem(null, {
+      itemType: "flashcard", itemId, subjectId: "cb", moduleId: null,
+    }, "hard", nowIso);
+    const plan = createBlockPlan({ ...input, reviews: [review], duration: 20 });
+    expect(plan.snapshot.flashcardIds).not.toContain(itemId);
+  });
+
   it("intercala matérias evitando repetir a matéria do bloco anterior e prioriza peso 3", () => {
     const first = pickNextRecommendation({
       track: sampleTrack,
@@ -488,6 +560,13 @@ describe("Trilhas com material ausente", () => {
     expect(recommendation).toMatchObject({ subjectId: "pt", sessionType: "review_mix" });
     expect(recommendation.reason).toMatch(/cartões salvos/i);
     expect(snapshot).toEqual({ ...emptySnapshot, flashcardIds: [scannerCard.itemId] });
+  });
+
+  it("ignora cartão do Scanner com revisão futura ao escolher matéria e ao montar reforço", () => {
+    const reviews = [{ ...scannerCard, dueAt: "2026-12-07T12:00:01Z" }];
+    const plan = createBlockPlan({ ...emptyPlanInput, reviews });
+    expect(plan.snapshot).toEqual(emptySnapshot);
+    expect(plan.recommendation.reason).toMatch(/sem material/i);
   });
 
   it("exclui revisões vinculadas a módulo de outra trilha mesmo quando têm texto próprio", () => {

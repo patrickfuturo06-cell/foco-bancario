@@ -65,7 +65,8 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
 
     await expect(page.getByText("2 / 3")).toBeVisible();
 
-    // Responde questão 2 (alternativa C = índice 2) e recarrega ANTES de avançar
+    // Responde questão 2 pela letra C exibida e recarrega antes de avançar.
+    const displayedOptions = await page.getByRole("group", { name: "Alternativas" }).getByRole("button").allTextContents();
     await optionButtons.nth(2).click();
     await page.getByRole("button", { name: /confirmar resposta/i }).click();
 
@@ -86,6 +87,7 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
     const reloadedOptions = page.locator("main button").filter({ hasText: /^[A-E]/ });
     await expect(reloadedOptions.nth(2)).toBeDisabled();
     await expect(reloadedOptions.nth(2)).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByRole("group", { name: "Alternativas" }).getByRole("button")).toHaveText(displayedOptions);
 
     const attemptsAfterReload = await readAttemptsFromIndexedDb(page, sessionId!);
     expect(attemptsAfterReload).toHaveLength(2);
@@ -197,9 +199,8 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
     await advancePastTheory(page);
     await expect(page.getByText("1 / 3")).toBeVisible();
 
-    // Responde Q1 CORRETAMENTE (alternativa B = índice 1 em cb-m1-q1) e avança para Q2
-    const optionButtons = page.locator("main button").filter({ hasText: /^[A-E]/ });
-    await optionButtons.nth(1).click();
+    // A alternativa do Bacen continua com índice original 1 em qualquer posição visual.
+    await page.getByRole("button", { name: /Banco Central do Brasil/ }).click();
     await page.getByRole("button", { name: /confirmar resposta/i }).click();
     await expect(page.getByText("Acertou!")).toBeVisible();
     await page.getByRole("button", { name: /próxima questão/i }).click();
@@ -250,12 +251,11 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
     }, sessionId!);
     expect(injectedCount).toBe(2);
 
-    // Recarrega em Q2, responde Q2 e Q3 ERRADAS (A = índice 0, pois gabaritos são C e B), conclui flashcards
+    // Escolhe distratores pelo texto, independentemente da letra sorteada.
     await page.reload();
     await expect(page.getByText("2 / 3")).toBeVisible();
-    for (let i = 0; i < 2; i++) {
-      const btns = page.locator("main button").filter({ hasText: /^[A-E]/ });
-      await btns.nth(0).click();
+    for (const option of [/Presidente da República/, /Carteira de crédito imobiliário/]) {
+      await page.getByRole("button", { name: option }).click();
       await page.getByRole("button", { name: /confirmar resposta/i }).click();
       await expect(page.getByText(/gabarito: letra/i)).toBeVisible();
       await page.getByRole("button", { name: /próxima questão|ir para revisão/i }).click();
@@ -273,6 +273,7 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
     // (difere de 0% sem Q1 pré-reload e de 50% contando duplicata)
     const allAttempts = await readAttemptsFromIndexedDb(page, sessionId!);
     expect(allAttempts).toHaveLength(4);
+    expect(allAttempts.find(a => a.questionId === "cb-m1-q1")?.selectedOption).toBe(1);
     expect(allAttempts.some((a) => a.id === "legacy-dup-q1")).toBe(true);
     await expect(page.getByText("33%", { exact: true })).toBeVisible();
     expect(consoleErrors).toEqual([]);
@@ -307,15 +308,15 @@ test.describe("Retomada de questões após reload no Modo Foco", () => {
       };
     });
 
-    const optionButtons = page.locator("main button").filter({ hasText: /^[A-E]/ });
-    await optionButtons.nth(1).click();
+    const correctButton = page.getByRole("button", { name: /Banco Central do Brasil/ });
+    await correctButton.click();
     await page.getByRole("button", { name: /confirmar resposta/i }).click();
 
     const errorAlert = page.locator("main").getByRole("alert");
     await expect(errorAlert).toBeVisible();
     await expect(errorAlert).toContainText(/não foi possível salvar sua resposta/i);
     await expect(page.getByText("1 / 3")).toBeVisible();
-    await expect(optionButtons.nth(1)).toHaveAttribute("aria-pressed", "true");
+    await expect(correctButton).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByRole("button", { name: /próxima questão/i })).toHaveCount(0);
     expect(pageErrors).toEqual([]);
 

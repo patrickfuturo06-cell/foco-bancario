@@ -35,6 +35,29 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
     Object.defineProperty(document, "hidden", { configurable: true, value: false });
   });
 
+  it("distribui a resposta correta pelas cinco letras entre sessões e mantém a ordem na retomada", () => {
+    const question = sampleModule.questions[0];
+    const orders = new Map<string, string[]>();
+    const letters = new Set<string>();
+    for (let i = 0; i <= 30; i++) {
+      const id = "questao-" + (i % 30);
+      const { unmount } = render(<FocusBlockRunner
+        session={{ ...makeSession(), currentStage: "questions", id }}
+        modules={CURATED_MODULES}
+        subjectName="Conhecimentos Bancários"
+        aiAvailable={false}
+        onSaveSession={vi.fn()} onRecordAttempt={vi.fn()} onRateReview={vi.fn()} onFlushSeconds={vi.fn()} onExit={vi.fn()}
+      />);
+      const order = question.options.map(option => screen.getByText(option).closest("button")!.textContent![0]);
+      expect([...order].sort()).toEqual(["A", "B", "C", "D", "E"]);
+      if (orders.has(id)) expect(order).toEqual(orders.get(id));
+      orders.set(id, order);
+      letters.add(order[question.correctIndex]);
+      unmount();
+    }
+    expect(letters.size).toBe(5);
+  });
+
   it("percorre micro-teoria -> questão com feedback + destravar IA -> flashcard -> conclusão", async () => {
     const onSaveSession = vi.fn().mockResolvedValue(undefined);
     const onRecordAttempt = vi.fn().mockResolvedValue(undefined);
@@ -58,10 +81,13 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
 
     // Etapa 1: Micro-teoria
     expect(screen.getByText(sampleModule.theoryCards[0].title)).toBeInTheDocument();
+    expect(screen.getByRole("progressbar", { name: "Progresso do bloco" })).toHaveAttribute("aria-valuenow", "0");
     fireEvent.click(screen.getByRole("button", { name: /ir para questões|próximo/i }));
 
     // Etapa 2: Questão
     expect(await screen.findByText(sampleModule.questions[0].statement)).toBeInTheDocument();
+    expect(screen.getByText(sampleModule.questions[0].statement)).toHaveFocus();
+    expect(screen.getByRole("group", { name: "Alternativas" })).toBeVisible();
     fireEvent.click(screen.getByRole("button", { name: new RegExp(sampleModule.questions[0].options[0].slice(0, 12), "i") }));
     fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
 
@@ -255,24 +281,26 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
     );
 
     // Q1 já está respondida com a tentativa original (errada)
+    expect(screen.getByText(/Etapa 1\/2 · Questões/i)).toBeVisible();
     expect(screen.queryByRole("button", { name: /confirmar resposta/i })).not.toBeInTheDocument();
-    expect(screen.getByText(new RegExp(`gabarito: letra ${["A", "B", "C", "D", "E"][q1.correctIndex]}`, "i"))).toBeInTheDocument();
+    const correctLetter = screen.getByText(q1.options[q1.correctIndex]).closest("button")!.textContent![0];
+    expect(screen.getByText(new RegExp(`gabarito: letra ${correctLetter}`, "i"))).toBeInTheDocument();
     expect(screen.getByText(q1.explanation)).toBeInTheDocument();
 
-    const q1Buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    expect(q1Buttons[wrongOptionForQ1]).toBeDisabled();
-    expect(q1Buttons[wrongOptionForQ1]).toHaveAttribute("aria-pressed", "true");
+    const wrongButton = screen.getByText(q1.options[wrongOptionForQ1]).closest("button");
+    expect(wrongButton).toBeDisabled();
+    expect(wrongButton).toHaveAttribute("aria-pressed", "true");
 
     // Avança para Q2 (que deve estar em aberto apesar da tentativa em outra sessão)
     fireEvent.click(screen.getByRole("button", { name: /próxima questão/i }));
     expect(await screen.findByText(q2.statement)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /confirmar resposta/i })).toBeDisabled();
 
-    const q2Buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-    fireEvent.click(q2Buttons[q2.correctIndex]);
+    fireEvent.click(screen.getByText(q2.options[q2.correctIndex]));
     fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
     expect(onRecordAttempt).toHaveBeenCalledTimes(1);
     expect(onRecordAttempt.mock.calls[0][0].questionId).toBe(q2.id);
+    expect(onRecordAttempt.mock.calls[0][0].selectedOption).toBe(q2.correctIndex);
 
     fireEvent.click(await screen.findByRole("button", { name: /ir para revisão/i }));
     expect(await screen.findByText(sampleModule.flashcards[0].front)).toBeInTheDocument();
@@ -453,8 +481,7 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
       );
 
       const q1 = sampleModule.questions[0];
-      const buttons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-      fireEvent.click(buttons[q1.correctIndex]);
+      fireEvent.click(screen.getByText(q1.options[q1.correctIndex]));
       await act(async () => {
         fireEvent.click(screen.getByRole("button", { name: /confirmar resposta/i }));
         await new Promise((r) => setTimeout(r, 15));
@@ -466,9 +493,9 @@ describe("FocusBlockRunner (Modo Foco, timer anti-inflação e 3 etapas)", () =>
       expect(screen.getByText(q1.statement)).toBeInTheDocument();
       expect(screen.queryByRole("button", { name: /próxima questão/i })).not.toBeInTheDocument();
 
-      const keptButtons = screen.getAllByRole("button").filter((b) => /^[A-E]/.test(b.textContent ?? ""));
-      expect(keptButtons[q1.correctIndex]).toHaveAttribute("aria-pressed", "true");
-      expect(keptButtons[q1.correctIndex]).not.toBeDisabled();
+      const keptButton = screen.getByText(q1.options[q1.correctIndex]).closest("button");
+      expect(keptButton).toHaveAttribute("aria-pressed", "true");
+      expect(keptButton).not.toBeDisabled();
 
       // Retentativa após falha transitória deve funcionar normalmente
       await act(async () => {

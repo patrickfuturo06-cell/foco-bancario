@@ -11,8 +11,10 @@ import {
   Sparkles,
   XCircle,
 } from "lucide-react";
-import { Badge, Button, Card, ProgressBar, cn } from "@/components/ui/primitives";
+import { Button, Card, cn } from "@/components/ui/primitives";
+import styles from "./FocusBlockRunner.module.css";
 import { getBlockContent, getUniqueSessionAttempts } from "@/domain/study-engine";
+import { optionOrder } from "@/domain/option-order";
 import type {
   ExplainErrorResponse,
   Flashcard,
@@ -370,12 +372,19 @@ function FocusBlockRunnerInner({
   const remainingSeconds = Math.max(0, targetSeconds - activeSeconds);
   const overtimeReached = activeSeconds >= targetSeconds;
 
-  const completedSteps =
-    stage === "theory"
-      ? stageIndex
-      : stage === "questions"
-        ? theoryCards.length + stageIndex
-        : theoryCards.length + questions.length + stageIndex;
+  const stages = [
+    { id: "theory", name: "Teoria", count: theoryCards.length },
+    { id: "questions", name: "Questão", count: questions.length },
+    { id: "flashcards", name: "Revisão", count: flashcards.length },
+  ].filter(s => s.count > 0);
+  const stageNumber = stages.findIndex(s => s.id === stage);
+  const current = stages[stageNumber];
+  const completedSteps = stages.slice(0, stageNumber).reduce((sum, s) => sum + s.count, stageIndex);
+  const heading = useRef<HTMLHeadingElement>(null);
+  useEffect(() => {
+    heading.current?.focus({ preventScroll: true });
+    heading.current?.scrollIntoView?.({ block: "nearest" });
+  }, [stage, stageIndex, completed]);
 
   const finishBlock = async () => {
     if (finishingRef.current || completedRef.current || savingAttemptRef.current) return;
@@ -472,6 +481,7 @@ function FocusBlockRunnerInner({
   };
 
   const currentQuestionEntry = stage === "questions" ? questions[stageIndex] : undefined;
+  const displayOrder = currentQuestionEntry ? optionOrder(session.id, currentQuestionEntry.question.id) : [];
   const currentAttempt = currentQuestionEntry
     ? sessionAttemptsByQuestion.get(currentQuestionEntry.question.id)
     : undefined;
@@ -687,7 +697,6 @@ function FocusBlockRunnerInner({
   };
 
   if (completed) {
-    const minutesDone = Math.max(1, Math.round(activeSeconds / 60));
     const answeredCount = sessionAttemptsByQuestion.size;
     let correctCount = 0;
     for (const attempt of sessionAttemptsByQuestion.values()) {
@@ -696,15 +705,15 @@ function FocusBlockRunnerInner({
     const accuracy = answeredCount > 0 ? Math.round((correctCount / answeredCount) * 100) : null;
 
     return (
-      <div className="flex flex-col gap-5 py-4">
-        <Card className="flex flex-col items-center text-center gap-5 py-8">
+      <div className={styles.runner}>
+        <section className={styles.result}>
           <span className="inline-flex size-16 items-center justify-center rounded-full bg-[var(--success-soft)] text-[var(--success)]">
             <CheckCircle2 className="size-9" aria-hidden="true" />
           </span>
           <div className="flex flex-col gap-1.5">
-            <h1 className="text-2xl font-extrabold text-[var(--ink)]">Bloco concluído</h1>
+            <h1 ref={heading} tabIndex={-1} className={styles.title}>Bloco concluído</h1>
             <p className="text-sm text-[var(--ink-muted)] max-w-md">
-              {subjectName} registrado na sua meta de hoje. Faça uma pausa curta antes do próximo sprint.
+              {subjectName}
             </p>
           </div>
 
@@ -712,11 +721,13 @@ function FocusBlockRunnerInner({
             <div className="rounded-2xl bg-[var(--surface-muted)] p-3.5">
               <div className="text-xs text-[var(--ink-muted)]">Tempo ativo</div>
               <div className="text-xl font-extrabold font-mono-num text-[var(--ink)]">
-                {minutesDone} min
+                {formatTimer(activeSeconds)}
               </div>
             </div>
             <div className="rounded-2xl bg-[var(--surface-muted)] p-3.5">
-              <div className="text-xs text-[var(--ink-muted)]">Acerto nas questões</div>
+              <div className="text-xs text-[var(--ink-muted)]">
+                {answeredCount ? `Acertos (${correctCount}/${answeredCount})` : "Sem questões respondidas"}
+              </div>
               <div className="text-xl font-extrabold font-mono-num text-[var(--ink)]">
                 {accuracy !== null ? `${accuracy}%` : "—"}
               </div>
@@ -731,7 +742,10 @@ function FocusBlockRunnerInner({
             </div>
           ) : null}
 
-          <div className="flex flex-col sm:flex-row w-full max-w-sm gap-2.5">
+          <div className="flex flex-col w-full max-w-sm gap-2.5">
+            <Button size="lg" className={styles.primary} onClick={onExit}>
+              Voltar para Agora
+            </Button>
             {breakCountdown === null ? (
               <Button variant="secondary" size="lg" className="flex-1" onClick={() => setBreakCountdown(300)}>
                 Pausa (5 min)
@@ -742,11 +756,8 @@ function FocusBlockRunnerInner({
                 +5 min revisão
               </Button>
             ) : null}
-            <Button size="lg" className="flex-1" onClick={onExit}>
-              Voltar para Agora
-            </Button>
           </div>
-        </Card>
+        </section>
       </div>
     );
   }
@@ -764,47 +775,50 @@ function FocusBlockRunnerInner({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      {/* Minimal Distraction-Free Focus Header */}
-      <div className="flex items-center justify-between gap-3">
+    <div className={styles.runner}>
+      <header className={styles.toolbar}>
         <button
           type="button"
           onClick={handleSafeExit}
-          className="pressable inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] px-3.5 min-h-10 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink)] cursor-pointer"
+          className="pressable"
         >
           <ArrowLeft className="size-4" aria-hidden="true" />
           Sair e salvar
         </button>
 
-        <div className="flex items-center gap-2">
-          <span className="font-mono-num text-sm font-bold text-[var(--ink)]">
+        <div className="flex items-center gap-3">
+          <span className="font-mono-num font-semibold" role="timer" aria-label={overtimeReached ? "Tempo extra" : "Tempo restante"}>
             {overtimeReached ? `+${formatTimer(activeSeconds - targetSeconds)}` : formatTimer(remainingSeconds)}
           </span>
           <button
             type="button"
             onClick={handleTogglePause}
             aria-label={paused ? "Retomar cronômetro" : "Pausar cronômetro"}
-            className="pressable inline-flex items-center gap-1.5 rounded-full bg-[var(--surface)] border border-[var(--border)] px-3.5 min-h-10 text-xs font-semibold text-[var(--ink)] cursor-pointer"
+            className="pressable"
           >
-            {paused ? <Play className="size-3.5 fill-current" /> : <Pause className="size-3.5" />}
+            {paused ? <Play aria-hidden="true" className="size-3.5 fill-current" /> : <Pause aria-hidden="true" className="size-3.5" />}
             {paused ? "Retomar" : "Pausa"}
           </button>
         </div>
-      </div>
+      </header>
 
-      {/* Step progress */}
-      <div className="flex flex-col gap-1.5">
-        <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
+      <div className={styles.context}>
+        <div className={styles.caption}>
           <span>{subjectName}</span>
-          <span>
-            {stage === "theory"
-              ? `Etapa 1/3 · Teoria ${stageIndex + 1}/${theoryCards.length}`
-              : stage === "questions"
-                ? `Etapa 2/3 · Questão ${stageIndex + 1}/${questions.length}`
-                : `Etapa 3/3 · Revisão ${stageIndex + 1}/${flashcards.length}`}
-          </span>
+          {current && <span>
+            {stage === "questions"
+              ? `Etapa ${stageNumber + 1}/${stages.length} · Questões`
+              : `Etapa ${stageNumber + 1}/${stages.length} · ${current.name} ${stageIndex + 1}/${current.count}`}
+          </span>}
         </div>
-        <ProgressBar value={completedSteps + 1} max={Math.max(1, totalSteps)} label="Progresso do bloco" />
+        <div role="progressbar" aria-label="Progresso do bloco" aria-valuemin={0} aria-valuemax={totalSteps}
+          aria-valuenow={completedSteps} aria-valuetext={`${completedSteps} de ${totalSteps} itens concluídos`} className={styles.progress}>
+          {stages.map((s, index) => (
+            <span key={s.id} style={{ flex: s.count }} data-current={s.id === stage}>
+              <i style={{ transform: `scaleX(${index < stageNumber ? 1 : index > stageNumber ? 0 : stageIndex / s.count})` }} />
+            </span>
+          ))}
+        </div>
       </div>
 
       {paused ? (
@@ -851,51 +865,48 @@ function FocusBlockRunnerInner({
 
       {/* STAGE 1: MICRO-THEORY */}
       {stage === "theory" && theoryCards[stageIndex] ? (
-        <Card className="flex flex-col gap-5">
-          <Badge tone="accent">Micro-teoria direta</Badge>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-[var(--ink)] leading-snug">
+        <article className={styles.lesson}>
+          <h1 ref={heading} tabIndex={-1} className={styles.title}>
             {theoryCards[stageIndex].title}
-          </h2>
-          <p className="text-base leading-relaxed text-[var(--ink)]">
+          </h1>
+          <p className={styles.reading}>
             {theoryCards[stageIndex].body}
           </p>
-          <div className="rounded-2xl bg-[var(--accent-soft)] p-4 flex items-start gap-3">
-            <AlertTriangle className="size-5 shrink-0 text-[var(--accent-ink)] mt-0.5" aria-hidden="true" />
-            <div className="flex flex-col gap-0.5">
-              <span className="text-xs font-bold text-[var(--accent-ink)]">Pegadinha da banca</span>
-              <p className="text-sm text-[var(--ink)] leading-relaxed">
-                {theoryCards[stageIndex].examTrap}
-              </p>
-            </div>
-          </div>
+          <aside className={styles.trap}>
+            <h2><AlertTriangle className="size-4" aria-hidden="true" /> Pegadinha da banca</h2>
+            <p>{theoryCards[stageIndex].examTrap}</p>
+          </aside>
           <Button
             size="lg"
-            className="w-full"
+            className={styles.primary}
             disabled={advancing || finishing || savingAttempt}
             onClick={handleNextTheory}
           >
-            {stageIndex + 1 < theoryCards.length ? "Próximo cartão" : "Ir para questões"}
+            {stageIndex + 1 < theoryCards.length ? "Próximo cartão"
+              : questions.length ? "Ir para questões" : flashcards.length ? "Ir para revisão" : "Finalizar bloco"}
             <ArrowRight className="size-4.5" aria-hidden="true" />
           </Button>
-        </Card>
+        </article>
       ) : null}
 
       {/* STAGE 2: CESGRANRIO QUESTIONS */}
       {stage === "questions" && currentQuestionEntry ? (
-        <Card className="flex flex-col gap-5">
-          <div className="flex items-center justify-between gap-2">
-            <Badge tone="neutral">Questão estilo Cesgranrio</Badge>
-            <span className="text-xs font-mono-num text-[var(--ink-muted)]">
+        <article className={styles.exercise}>
+          <div className={styles.caption}>
+            <span>{modules.find(m => m.id === currentQuestionEntry.moduleId)?.source === "curated"
+              ? "Questão estilo Cesgranrio · autoral" : "Questão do módulo"}</span>
+            <span className="font-mono-num">
               {stageIndex + 1} / {questions.length}
             </span>
           </div>
 
-          <p className="text-base font-semibold leading-relaxed text-[var(--ink)]">
+          <h1 ref={heading} tabIndex={-1} className={styles.question}>
             {currentQuestionEntry.question.statement}
-          </p>
+          </h1>
 
-          <div className="flex flex-col gap-2.5">
-            {currentQuestionEntry.question.options.map((opt, idx) => {
+          <div className="flex flex-col gap-2.5" role="group" aria-label="Alternativas">
+            {displayOrder.map((idx, position) => {
+              const opt = currentQuestionEntry.question.options[idx];
               const isSelected = effectiveSelectedOption === idx;
               const isCorrectOption = idx === currentQuestionEntry.question.correctIndex;
               let toneClass =
@@ -921,14 +932,18 @@ function FocusBlockRunnerInner({
                     }
                   }}
                   className={cn(
-                    "pressable flex w-full items-start gap-3 rounded-2xl border p-3.5 text-left text-sm leading-relaxed cursor-pointer disabled:cursor-default",
+                    "pressable flex w-full items-center gap-3 border text-left cursor-pointer disabled:cursor-default",
+                    styles.choice,
                     toneClass
                   )}
                 >
                   <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-[var(--surface-muted)] text-xs font-bold font-mono-num text-[var(--ink)]">
-                    {OPTION_LETTERS[idx]}
+                    {OPTION_LETTERS[position]}
                   </span>
-                  <span className="flex-1 pt-0.5">{opt}</span>
+                  <span className="flex-1">{opt}</span>
+                  {isQuestionAnswered && !savingAttempt && (isCorrectOption
+                    ? <CheckCircle2 className="size-5 text-[var(--success)]" aria-label="Correta" />
+                    : isSelected && <XCircle className="size-5 text-[var(--danger)]" aria-label="Incorreta" />)}
                 </button>
               );
             })}
@@ -946,16 +961,16 @@ function FocusBlockRunnerInner({
           {!isQuestionAnswered || savingAttempt ? (
             <Button
               size="lg"
-              className="w-full"
+              className={styles.primary}
               disabled={selectedOption === null || savingAttempt || advancing || finishing}
               aria-busy={savingAttempt}
               onClick={handleConfirmQuestion}
             >
-              {savingAttempt ? "Salvando resposta..." : "Confirmar resposta"}
+              {savingAttempt ? "Salvando resposta…" : "Confirmar resposta"}
             </Button>
           ) : (
             <div className="flex flex-col gap-4 pt-2 border-t border-[var(--border)]">
-              <div className="flex items-start gap-2.5">
+              <div role="status" className="flex items-start gap-2.5">
                 {effectiveSelectedOption === currentQuestionEntry.question.correctIndex ? (
                   <CheckCircle2 className="size-5 shrink-0 text-[var(--success)] mt-0.5" aria-hidden="true" />
                 ) : (
@@ -965,9 +980,9 @@ function FocusBlockRunnerInner({
                   <span className="text-sm font-bold text-[var(--ink)]">
                     {effectiveSelectedOption === currentQuestionEntry.question.correctIndex
                       ? "Acertou!"
-                      : `Gabarito: letra ${OPTION_LETTERS[currentQuestionEntry.question.correctIndex]}`}
+                      : `Gabarito: letra ${OPTION_LETTERS[displayOrder.indexOf(currentQuestionEntry.question.correctIndex)]}`}
                   </span>
-                  <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
+                  <p className="leading-relaxed text-[var(--ink)]">
                     {currentQuestionEntry.question.explanation}
                   </p>
                 </div>
@@ -981,7 +996,7 @@ function FocusBlockRunnerInner({
                       Destravar erro com IA indisponível no modo offline ou sem confirmação online (o gabarito comentado acima segue completo).
                     </p>
                   ) : !aiExplanation ? (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="flex flex-wrap items-center justify-between gap-3">
                       <span className="text-xs text-[var(--ink-muted)]">
                         Ficou em dúvida nesta alternativa?
                       </span>
@@ -992,7 +1007,7 @@ function FocusBlockRunnerInner({
                         onClick={handleExplainError}
                       >
                         <Sparkles className="size-3.5 text-[var(--accent-bright)]" aria-hidden="true" />
-                        {aiExplainLoading ? "Explicando..." : "Destravar erro com IA"}
+                        {aiExplainLoading ? "Explicando…" : "Destravar erro com IA"}
                       </Button>
                     </div>
                   ) : (
@@ -1013,7 +1028,7 @@ function FocusBlockRunnerInner({
                   )
                 ) : (
                   <p className="text-xs text-[var(--ink-muted)]">
-                    Destravar erro com IA indisponível (IA não configurada neste servidor — o gabarito comentado acima segue completo).
+                    IA não configurada para explicações adicionais.
                   </p>
                 )}
                 {aiExplainError ? (
@@ -1023,7 +1038,7 @@ function FocusBlockRunnerInner({
 
               <Button
                 size="lg"
-                className="w-full"
+                className={styles.primary}
                 disabled={savingAttempt || advancing || finishing}
                 onClick={handleNextQuestion}
               >
@@ -1038,26 +1053,19 @@ function FocusBlockRunnerInner({
               </Button>
             </div>
           )}
-        </Card>
+        </article>
       ) : null}
 
       {/* STAGE 3: SPACED REPETITION FLASHCARDS */}
       {stage === "flashcards" && currentFlashcardEntry ? (
-        <Card className="flex flex-col gap-5">
-          <div className="flex items-center justify-between">
-            <Badge tone="accent">Fixação ativa</Badge>
-            <span className="text-xs font-mono-num text-[var(--ink-muted)]">
-              {stageIndex + 1} / {flashcards.length}
-            </span>
-          </div>
-
-          <div className="min-h-40 rounded-2xl bg-[var(--surface-muted)] p-5 flex flex-col justify-center gap-4">
-            <p className="text-lg font-bold leading-snug text-[var(--ink)]">
+        <article className={styles.lesson}>
+          <div className={styles.flashcard}>
+            <h1 ref={heading} tabIndex={-1} className={styles.title}>
               {currentFlashcardEntry.card.front}
-            </p>
+            </h1>
             {cardFlipped ? (
-              <div className="border-t border-[var(--border)] pt-4">
-                <p className="text-base leading-relaxed text-[var(--ink)]">
+              <div role="status" className="border-t border-[var(--border)] pt-5">
+                <p className={styles.reading}>
                   {currentFlashcardEntry.card.back}
                 </p>
               </div>
@@ -1065,11 +1073,11 @@ function FocusBlockRunnerInner({
           </div>
 
           {!cardFlipped ? (
-            <Button size="lg" className="w-full" onClick={() => setCardFlipped(true)}>
+            <Button size="lg" className={styles.primary} onClick={() => setCardFlipped(true)}>
               Mostrar resposta
             </Button>
           ) : (
-            <div className="grid grid-cols-3 gap-2.5">
+            <div className={styles.ratings} role="group" aria-label="Como foi lembrar a resposta?">
               <Button
                 variant="danger"
                 size="md"
@@ -1089,6 +1097,7 @@ function FocusBlockRunnerInner({
               <Button
                 variant="primary"
                 size="md"
+                className={styles.primary}
                 disabled={advancing || finishing}
                 onClick={() => handleRateFlashcard("easy")}
               >
@@ -1096,7 +1105,7 @@ function FocusBlockRunnerInner({
               </Button>
             </div>
           )}
-        </Card>
+        </article>
       ) : null}
     </div>
   );
