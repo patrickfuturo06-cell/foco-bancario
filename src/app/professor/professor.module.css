@@ -1,0 +1,115 @@
+.root {
+  min-width: 0;
+  padding: clamp(20px, 4vh, 48px) 0 44px;
+  overflow-wrap: anywhere;
+  accent-color: var(--accent-ink);
+}
+
+.root :is(button, a, summary, select) { cursor: pointer; touch-action: manipulation; }
+.header, .nav, .actions, .root button, .row, .root a {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.header, .row { justify-content: space-between; }
+.header, .actions { flex-wrap: wrap; }
+.root h1 {
+  font-weight: 800;
+  font-size: clamp(36px, 4.2vw, 57px);
+  line-height: 1.1;
+  letter-spacing: -.04em;
+}
+.root h2 {
+  font-weight: 760;
+  font-size: clamp(23px, 2.6vw, 32px);
+  line-height: 1.2;
+  letter-spacing: -.03em;
+  text-wrap: balance;
+}
+.root h3 { font-size: 18px; font-weight: 720; letter-spacing: -.02em; }
+.root p, .root summary, .root a, .root label, .root button {
+  color: var(--ink-muted);
+  font-size: 14px;
+  line-height: 1.55;
+}
+.root a { display: inline-flex; width: fit-content; color: var(--accent-ink); min-height: 44px; font-weight: 650; }
+.root button {
+  justify-content: center;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 9px 15px;
+  font-weight: 650;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  transition: transform 150ms var(--ease-out), border-color 150ms ease-out;
+}
+.root button:disabled { opacity: .58; cursor: not-allowed; }
+.root button:active:not(:disabled) { transform: scale(.98); }
+.root button.primary { background: var(--accent-ink); color: var(--bg); border-color: transparent; font-weight: 770; }
+.nav {
+  margin: 18px 0 clamp(22px, 3vw, 40px);
+  gap: clamp(15px, 3.4vw, 55px);
+  border-bottom: 1px solid var(--border);
+}
+.nav button {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--ink-muted);
+  padding: 13px 0;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  font-size: clamp(13px, 1.5vw, 16px);
+}
+.nav button[aria-pressed="true"] { color: var(--ink); border-color: var(--accent-ink); }
+.columns {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: clamp(26px, 5vw, 74px);
+}
+.stack, .section, .thread, .root article { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); min-width: 0; }
+.stack > button { justify-self: start; }
+.columns aside { gap: 12px; }
+.root summary { padding: 11px 0; font-weight: 650; color: var(--ink); }
+.root label { display: grid; gap: 7px; font-weight: 620; }
+.root :is(input, textarea, select) {
+  min-height: 46px;
+  color: var(--ink);
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  width: 100%;
+  min-width: 0;
+  padding: 11px 13px;
+  font-size: 16px;
+  font-weight: 450;
+  line-height: 1.5;
+  caret-color: var(--accent-ink);
+}
+.root textarea { resize: vertical; }
+.root :is(input, textarea)::placeholder { color: var(--ink-muted); }
+.actions select { width: auto; }
+.actions p { flex: 1 1 210px; font-size: 13px; }
+.root .prose, .root ol { color: var(--ink); line-height: 1.68; font-size: 16px; white-space: pre-wrap; max-width: 72ch; }
+.root ol { list-style-type: upper-alpha; padding-left: 24px; }
+.section, .row, .root details, .root article { border-top: 1px solid var(--border); }
+.section { padding-top: 22px; margin-top: 8px; }
+.row { padding-block: 12px; }
+.row strong { flex-shrink: 0; font-variant-numeric: tabular-nums; }
+.root article { gap: 8px; padding-block: 16px; }
+.root article strong { color: var(--accent-ink); }
+.thread { max-height: 50dvh; overflow-y: auto; scrollbar-color: var(--border) transparent; padding: 4px; }
+.thread button { justify-self: start; }
+@media (hover: hover) and (pointer: fine) {
+  .root button:not(:disabled):hover { border-color: var(--accent-ink); }
+  .root :is(summary, a):hover { text-decoration: underline; text-underline-offset: 4px; }
+}
+@media (max-width: 760px) {
+  .columns { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  .columns aside { gap: 6px; }
+  .nav { justify-content: space-between; gap: 4px; }
+  .header a { font-size: 13px; gap: 5px; }
+  .actions { gap: 8px; }
+  .actions button { padding-inline: 11px; }
+}
