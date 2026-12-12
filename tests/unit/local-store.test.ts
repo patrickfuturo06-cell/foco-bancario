@@ -395,3 +395,18 @@ describe("LocalStore (IndexedDB + fallback + isolamento de escopo)", () => {
     });
   });
 });
+
+it("não reabre uma sessão concluída nem enfileira um checkpoint antigo", async()=>{
+  const store=createLocalStore("user:session-versions");
+  const session={
+    id:"block", sessionType:"module" as const, trackId:"bank",subjectId:"subject",moduleId:"lesson",
+    status:"completed" as const, targetMinutes:20 as const, activeSeconds:36,currentStage:"questions" as const,stageIndex:2,
+    itemSnapshot:{theoryCardIds:[],questionIds:["q1","q2"],flashcardIds:[]},
+    startedAt:"2026-12-12T11:00:00Z",completedAt:"2026-12-12T11:01:00Z",updatedAt:"2026-12-12T11:01:00Z"
+  };
+  await store.upsertSession(session);
+  await store.upsertSession({...session,status:"in_progress",updatedAt:"2026-12-12T11:30:00Z"});
+  await store.upsertSession({...session,activeSeconds:0,updatedAt:"2026-12-12T10:00:00Z"});
+  expect((await store.readOutbox())[0].payload).toMatchObject({status:"completed",activeSeconds:36});
+  expect(await store.getSessions()).toEqual([session]);
+});

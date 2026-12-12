@@ -308,7 +308,14 @@ export function createLocalStore(scope: StoreScope): LocalStore {
     upsertSession(session, opts) {
       return locked(async () => {
         const list = (await backend.get<StudySession[]>("study_sessions")) ?? [];
+        const current = list.find(s=>s.id===session.id);
+        if(current?.status==="completed" && session.status!=="completed")return;
+        if (opts?.fromSync && current && current.status!=="completed" && session.status==="completed") {
+          await backend.set("study_sessions", list.map(s=>s===current?session:s));
+          return;
+        }
         const next = mergeByUpdatedAt(list, session, opts);
+        if (next === list) return;
         await backend.set("study_sessions", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("study_sessions", session.id, session as unknown as Record<string, unknown>);
@@ -363,6 +370,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
       return locked(async () => {
         const list = (await backend.get<ReviewItem[]>("review_items")) ?? [];
         const next = mergeByUpdatedAt(list, item, opts);
+        if (next === list) return;
         await backend.set("review_items", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("review_items", item.id, item as unknown as Record<string, unknown>);
@@ -386,6 +394,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
             ? { ...item, localThumbnailDataUrl: existing.localThumbnailDataUrl }
             : item;
         const next = mergeByUpdatedAt(list, candidate, opts);
+        if (next === list) return;
         await backend.set("solved_questions", next);
         if (!opts?.fromSync) {
           // Strip local thumbnail before syncing to cloud (text-only sync)
@@ -404,6 +413,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
       return locked(async () => {
         const list = (await backend.get<CustomTrackRecord[]>("custom_tracks")) ?? [];
         const next = mergeByUpdatedAt(list, track, opts);
+        if (next === list) return;
         await backend.set("custom_tracks", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("custom_tracks", track.id, track as unknown as Record<string, unknown>);
@@ -419,6 +429,7 @@ export function createLocalStore(scope: StoreScope): LocalStore {
       return locked(async () => {
         const list = (await backend.get<CustomModuleRecord[]>("custom_modules")) ?? [];
         const next = mergeByUpdatedAt(list, mod, opts);
+        if (next === list) return;
         await backend.set("custom_modules", next);
         if (!opts?.fromSync) {
           await enqueueUnlocked("custom_modules", mod.id, mod as unknown as Record<string, unknown>);

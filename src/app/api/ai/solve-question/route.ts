@@ -76,6 +76,12 @@ export async function POST(request: NextRequest) {
     endpoint: "solve-question",
     supabase: auth.supabase,
   });
+  if (quota.unavailable) {
+    return NextResponse.json(
+      { code: "AI_QUOTA_UNAVAILABLE", message: "Não foi possível verificar a cota de IA." },
+      { status: 503, headers: NO_STORE }
+    );
+  }
   if (!quota.ok) {
     return NextResponse.json(
       {

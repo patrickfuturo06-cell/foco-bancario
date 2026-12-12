@@ -4,6 +4,7 @@ export interface QuotaCheckResult {
   ok: boolean;
   remaining: number;
   limit?: number;
+  unavailable?: boolean;
 }
 
 const localUsageCounters = new Map<string, number>();
@@ -27,26 +28,21 @@ export async function checkAndConsumeAiQuota(params: {
   const limit = getDailyLimit();
   const dayStartIso = getUtcDayStartIso();
 
-  if (params.mode === "supabase" && params.supabase) {
-    const { count, error } = await params.supabase
-      .from("ai_usage_logs")
-      .select("id", { count: "exact", head: true })
-      .eq("user_id", params.userId)
-      .gte("created_at", dayStartIso);
-
-    if (!error && typeof count === "number") {
-      if (count >= limit) {
-        return { ok: false, remaining: 0, limit };
-      }
-      await params.supabase.from("ai_usage_logs").insert({
-        user_id: params.userId,
-        endpoint: params.endpoint,
+  if (params.mode === "supabase") {
+    const unavailable = { ok: false, remaining: 0, limit, unavailable: true };
+    if (!params.supabase) return unavailable;
+    try {
+      const {data, error} = await params.supabase.rpc("reserve_ai_call", {
+        p_limit: limit, p_endpoint: params.endpoint,
       });
-      return { ok: true, remaining: Math.max(0, limit - count - 1), limit };
+      if (error || !Number.isInteger(data) || data < -1 || data >= limit) return unavailable;
+      return { ok: data >= 0, remaining: Math.max(0, data), limit };
+    } catch {
+      return unavailable;
     }
   }
 
-  // Fallback for local dev without Supabase
+  // Apenas desenvolvimento local sem Supabase.
   const key = `${dayStartIso.slice(0, 10)}:${params.userId}`;
   const current = localUsageCounters.get(key) ?? 0;
   if (current >= limit) {

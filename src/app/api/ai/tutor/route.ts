@@ -38,6 +38,7 @@ export async function POST(request: NextRequest) {
   const quota = await checkAndConsumeAiQuota({
     userId: auth.userId, mode: auth.mode, endpoint: "tutor", supabase: auth.supabase,
   });
+  if (quota.unavailable) return fail(503, "AI_QUOTA_UNAVAILABLE", "Não foi possível verificar a cota de IA.");
   if (!quota.ok) return fail(429, "AI_QUOTA_EXCEEDED", "Limite diário de IA atingido.");
   try {
     return NextResponse.json(await tutorWithAi(input.data, request.signal), { headers });
